@@ -1,0 +1,275 @@
+% ===================== Chương 3 =====================
+\chapter{CÁC MÔ HÌNH HỒI QUY VÀ PHƯƠNG PHÁP ĐÁNH GIÁ}
+\label{chap:3}
+
+Chương này trình bày các mô hình hồi quy được dùng trong đề tài. Hai mô hình trọng tâm theo yêu cầu đề tài là \textbf{Linear Regression} -- mô hình tham số, dễ diễn giải -- và \textbf{Random Forest Regression} -- mô hình tổ hợp phi tham số, nắm bắt được quan hệ phi tuyến. Các mô hình còn lại (Ridge, KNN, cây CART) đóng vai trò đối chứng, giúp hiểu vì sao một mô hình tốt hơn hay kém hơn.
+
+\section{Hồi quy tuyến tính (Linear Regression)}
+\label{sec:3.1}
+
+\subsection{Mô hình và các giả thiết}
+\label{sec:3.1.1}
+
+Hồi quy tuyến tính giả định biến đích là tổ hợp tuyến tính của các thuộc tính cộng với sai số ngẫu nhiên:
+\begin{equation}
+y = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \dots + \beta_p x_p + \varepsilon = \mathbf{x}^\top\boldsymbol{\beta} + \varepsilon ,
+\label{eq:3.1}
+\end{equation}
+trong đó $\beta_0$ là hệ số chặn, $\beta_j$ là hệ số của thuộc tính $x_j$ và $\varepsilon$ là sai số. Các giả thiết cổ điển gồm: (1) quan hệ giữa $\mathbf{x}$ và $y$ là tuyến tính; (2) các sai số độc lập; (3) phương sai sai số không đổi (homoscedasticity); (4) sai số có phân phối chuẩn (cần cho suy luận thống kê, không bắt buộc cho dự đoán); (5) các thuộc tính không đa cộng tuyến hoàn toàn. Trong thực tế y tế, giả thiết (1) và (3) thường bị vi phạm -- chẳng hạn sai số khi dự đoán Glucose của bệnh nhân đường huyết cao lớn hơn nhiều so với người bình thường -- nên cần kiểm tra bằng biểu đồ phần dư.
+
+\subsection{Ước lượng bình phương tối thiểu}
+\label{sec:3.1.2}
+
+Với ma trận dữ liệu $X \in \mathbb{R}^{n \times (p+1)}$ (cột đầu toàn số 1) và véc-tơ đích $\mathbf{y}$, phương pháp \textbf{bình phương tối thiểu thông thường} (OLS) chọn $\boldsymbol{\beta}$ cực tiểu tổng bình phương phần dư:
+\begin{equation}
+\hat{\boldsymbol{\beta}} = \arg\min_{\boldsymbol{\beta}} \sum_{i=1}^{n}\bigl(y_i - \mathbf{x}_i^\top\boldsymbol{\beta}\bigr)^2 = \arg\min_{\boldsymbol{\beta}} \lVert \mathbf{y} - X\boldsymbol{\beta}\rVert_2^2 .
+\label{eq:3.2}
+\end{equation}
+Lấy đạo hàm theo $\boldsymbol{\beta}$ và cho bằng 0 thu được hệ phương trình chuẩn $X^\top X\boldsymbol{\beta} = X^\top\mathbf{y}$, có nghiệm đóng
+\begin{equation}
+\hat{\boldsymbol{\beta}} = (X^\top X)^{-1}X^\top \mathbf{y}
+\label{eq:3.3}
+\end{equation}
+khi $X^\top X$ khả nghịch. Hình~\ref{fig:3.1.1} minh họa trực quan với một thuộc tính: đường hồi quy là đường thẳng làm tổng bình phương độ dài các đoạn phần dư (đoạn thẳng đứng) nhỏ nhất.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,x=0.9cm,y=0.9cm]
+  \draw[-{Stealth}] (0,0) -- (8.4,0) node[below left] {$x$ (ví dụ: HbA1C)};
+  \draw[-{Stealth}] (0,0) -- (0,5.4) node[above right] {$y$ (ví dụ: Glucose)};
+  \draw[very thick,orange!85!black] (0.3,0.9) -- (8,4.75) node[right,font=\scriptsize] {$\hat y = \hat\beta_0 + \hat\beta_1 x$};
+  \foreach \x/\y in {1/0.6, 1.8/2.0, 2.6/1.3, 3.4/2.6, 4.2/2.1, 5/3.6, 5.8/3.0, 6.6/4.6, 7.4/3.9}{
+    \pgfmathsetmacro{\yh}{0.9+0.5*(\x-0.3)}
+    \draw[blue!60,dashed] (\x,\y) -- (\x,\yh);
+    \fill[blue!70] (\x,\y) circle (2.2pt);
+  }
+  \node[font=\scriptsize,align=left,anchor=west] at (5.2,1.0) {đoạn đứt nét: phần dư $e_i = y_i - \hat y_i$\\OLS cực tiểu $\sum e_i^2$};
+\end{tikzpicture}
+\caption{Minh họa hồi quy tuyến tính một biến và phần dư}
+\label{fig:3.1.1}
+\end{figure}
+
+\subsection{Diễn giải hệ số}
+\label{sec:3.1.3}
+
+Hệ số $\hat\beta_j$ cho biết khi $x_j$ tăng một đơn vị và \textit{các thuộc tính khác giữ nguyên}, giá trị dự đoán thay đổi trung bình $\hat\beta_j$ đơn vị. Khi các thuộc tính đã được chuẩn hóa z-score, độ lớn $|\hat\beta_j|$ phản ánh mức đóng góp tương đối vào dự đoán (thay đổi của $\hat y$ khi $x_j$ tăng một độ lệch chuẩn), nhờ đó so sánh được giữa các thuộc tính có đơn vị khác nhau. Đây là ưu điểm lớn nhất của hồi quy tuyến tính trong y tế: \textbf{dễ giải thích}. Tuy nhiên, khi các thuộc tính tương quan mạnh với nhau (đa cộng tuyến, ví dụ AST và ALT), các hệ số trở nên bất ổn và khó diễn giải riêng lẻ.
+
+\section{Hồi quy Ridge}
+\label{sec:3.2}
+
+Ridge bổ sung số hạng phạt bình phương độ lớn hệ số vào hàm mục tiêu của OLS:
+\begin{equation}
+\hat{\boldsymbol{\beta}}^{\text{ridge}} = \arg\min_{\boldsymbol{\beta}} \lVert \mathbf{y} - X\boldsymbol{\beta}\rVert_2^2 + \alpha \lVert \boldsymbol{\beta}_{1:p}\rVert_2^2 = (X^\top X + \alpha I)^{-1}X^\top\mathbf{y},
+\label{eq:3.4}
+\end{equation}
+với $\alpha \geq 0$ là siêu tham số điều chuẩn. Số hạng phạt làm co các hệ số về 0, giảm phương sai của ước lượng và xử lý được đa cộng tuyến (ma trận $X^\top X + \alpha I$ luôn khả nghịch). $\alpha = 0$ trở về OLS; $\alpha$ càng lớn mô hình càng đơn giản. Biến thể Lasso dùng chuẩn $\ell_1$ thay cho $\ell_2$, có thể đưa hẳn một số hệ số về 0 nên đồng thời chọn thuộc tính. Ridge đòi hỏi dữ liệu được chuẩn hóa để mức phạt công bằng giữa các thuộc tính.
+
+\section{Hồi quy K láng giềng gần nhất (KNN)}
+\label{sec:3.3}
+
+KNN là mô hình ``lười'': không học tham số mà lưu toàn bộ tập huấn luyện. Với đối tượng mới $\mathbf{x}$, mô hình tìm $k$ đối tượng huấn luyện gần nhất $N_k(\mathbf{x})$ theo một độ đo khoảng cách -- thường là khoảng cách Euclid, trường hợp riêng $q = 2$ của khoảng cách Minkowski $d(\mathbf{a},\mathbf{b}) = \left(\sum_j |a_j - b_j|^q\right)^{1/q}$ trong bài giảng \textit{Distance and similarity} -- rồi dự đoán bằng trung bình (đều hoặc có trọng số nghịch đảo khoảng cách):
+\begin{equation}
+\hat y(\mathbf{x}) = \frac{1}{k}\sum_{i \in N_k(\mathbf{x})} y_i .
+\label{eq:3.5}
+\end{equation}
+$k$ nhỏ cho mô hình linh hoạt nhưng nhạy nhiễu; $k$ lớn cho dự đoán trơn hơn. Vì dựa trên khoảng cách, KNN bắt buộc phải chuẩn hóa dữ liệu (Mục~\ref{sec:2.6.2}).
+
+\section{Cây hồi quy CART}
+\label{sec:3.4}
+
+\subsection{Nguyên lý xây dựng cây}
+\label{sec:3.4.1}
+
+Cây hồi quy chia không gian thuộc tính thành các vùng hình hộp $R_1, \dots, R_M$ bằng các câu hỏi dạng ``$x_j \leq t$?'' và dự đoán bằng \textbf{trung bình biến đích} của các mẫu huấn luyện trong vùng (lá) chứa đối tượng. Thuật toán CART xây cây theo kiểu tham lam từ trên xuống, giống cây quyết định phân loại trong bài giảng \textit{Data classification}, chỉ khác ở tiêu chí chia nút: thay vì Gini hay entropy, tại mỗi nút với tập mẫu $S$, CART chọn cặp (thuộc tính $j$, ngưỡng $t$) làm \textbf{giảm tổng bình phương sai số} (tương đương giảm phương sai) nhiều nhất:
+\begin{equation}
+(j^*, t^*) = \arg\min_{j,\,t}\Bigl[\sum_{i \in S_L(j,t)} (y_i - \bar{y}_L)^2 + \sum_{i \in S_R(j,t)} (y_i - \bar{y}_R)^2\Bigr],
+\label{eq:3.6}
+\end{equation}
+với $S_L = \{i \in S: x_{ij} \leq t\}$, $S_R = S \setminus S_L$ và $\bar y_L$, $\bar y_R$ là trung bình biến đích của hai nút con. Quá trình chia đệ quy dừng khi đạt độ sâu tối đa (\texttt{max\_depth}), khi nút có ít hơn \texttt{min\_samples\_leaf} mẫu, hoặc khi không còn phép chia làm giảm sai số.
+
+\subsection{Ví dụ tính toán chia nút}
+\label{sec:3.4.2}
+
+Xét ví dụ minh họa (số liệu giả định để tính tay) gồm 6 bệnh nhân với thuộc tính tuổi và Glucose (mmol/L): $(25;\ 5{,}0)$, $(32;\ 5{,}4)$, $(40;\ 5{,}2)$, $(51;\ 7{,}1)$, $(58;\ 8{,}0)$, $(66;\ 7{,}6)$. Tại nút gốc, trung bình là $6{,}383$ và tổng bình phương sai số là $8{,}888$. Các ngưỡng ứng viên là trung điểm giữa hai giá trị tuổi liên tiếp; kết quả tính theo công thức~\eqref{eq:3.6} được trình bày tại Bảng~\ref{tab:3.4.1}.
+
+\begin{table}[H]
+\caption{Tính tổng bình phương sai số cho các ngưỡng chia ứng viên (ví dụ minh họa)}
+\label{tab:3.4.1}
+\centering
+\begin{tabularx}{\linewidth}{|C{2.2cm}|Y|C{2.4cm}|Y|C{2.4cm}|C{2.4cm}|}
+\hline
+\thead{Ngưỡng $t$} & \thead{Nút trái (tuổi $\leq t$)} & \thead{SSE trái} & \thead{Nút phải} & \thead{SSE phải} & \thead{Tổng SSE}\\ \hline
+28,5 & 1 mẫu, $\bar y = 5{,}000$ & 0,000 & 5 mẫu, $\bar y = 6{,}660$ & 6,592 & 6,592\\ \hline
+36,0 & 2 mẫu, $\bar y = 5{,}200$ & 0,080 & 4 mẫu, $\bar y = 6{,}975$ & 4,608 & 4,688\\ \hline
+\textbf{45,5} & \textbf{3 mẫu, $\bar y = 5{,}200$} & \textbf{0,080} & \textbf{3 mẫu, $\bar y = 7{,}567$} & \textbf{0,407} & \textbf{0,487}\\ \hline
+54,5 & 4 mẫu, $\bar y = 5{,}675$ & 2,788 & 2 mẫu, $\bar y = 7{,}800$ & 0,080 & 2,868\\ \hline
+62,0 & 5 mẫu, $\bar y = 6{,}140$ & 7,112 & 1 mẫu, $\bar y = 7{,}600$ & 0,000 & 7,112\\ \hline
+\end{tabularx}
+\end{table}
+
+Ngưỡng $t^* = 45{,}5$ làm tổng SSE giảm từ $8{,}888$ xuống $0{,}487$, nên cây chọn câu hỏi ``tuổi $\leq 45{,}5$?''. Cây một tầng này dự đoán $5{,}20$ mmol/L cho bệnh nhân từ 45 tuổi trở xuống và $7{,}57$ mmol/L cho bệnh nhân lớn tuổi hơn: dự đoán là \textbf{hàm hằng từng khúc}. Cây CART dễ diễn giải và trực quan hóa, không cần chuẩn hóa, tự xử lý quan hệ phi tuyến và tương tác giữa các thuộc tính; nhược điểm lớn là \textbf{phương sai cao} -- thay đổi nhỏ trong dữ liệu có thể cho cây rất khác, và cây sâu dễ quá khớp.
+
+\section{Rừng ngẫu nhiên hồi quy (Random Forest Regression)}
+\label{sec:3.5}
+
+\subsection{Thuật toán}
+\label{sec:3.5.1}
+
+Random Forest (Breiman, 2001) khắc phục phương sai cao của cây đơn bằng cách xây dựng nhiều cây khác nhau rồi lấy trung bình. Hai nguồn ngẫu nhiên tạo nên sự đa dạng giữa các cây:
+\begin{enumerate}
+  \item \textbf{Bagging} (bootstrap aggregating): mỗi cây $T_b$, $b = 1, \dots, B$, được huấn luyện trên một mẫu bootstrap $D_b$ lấy có hoàn lại từ tập huấn luyện.
+  \item \textbf{Chọn ngẫu nhiên thuộc tính}: tại mỗi nút, chỉ xét một tập con ngẫu nhiên gồm $m$ trong $p$ thuộc tính (\texttt{max\_features}) để tìm phép chia tốt nhất.
+\end{enumerate}
+Dự đoán của rừng là trung bình dự đoán của các cây:
+\begin{equation}
+\hat{y}_{\text{RF}}(\mathbf{x}) = \frac{1}{B}\sum_{b=1}^{B} T_b(\mathbf{x}).
+\label{eq:3.7}
+\end{equation}
+Toàn bộ quy trình được minh họa tại Hình~\ref{fig:3.5.1}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,
+  bx/.style={draw,rounded corners=2pt,fill=blue!6,minimum width=2.4cm,minimum height=0.8cm,align=center},
+  tr/.style={draw,isosceles triangle,shape border rotate=90,fill=green!12,minimum width=1.3cm,minimum height=1.0cm,inner sep=1pt},
+  ar/.style={-{Stealth[length=2mm]},thick}]
+  \node[draw,cylinder,shape border rotate=90,aspect=0.2,fill=gray!12,minimum width=2.6cm,minimum height=1cm,align=center] (D) at (0,0) {Tập huấn luyện $D$};
+  \node[bx] (b1) at (-4.5,-1.8) {Bootstrap $D_1$};
+  \node[bx] (b2) at (-1.5,-1.8) {Bootstrap $D_2$};
+  \node at (1.2,-1.8) {$\cdots$};
+  \node[bx] (bB) at (3.9,-1.8) {Bootstrap $D_B$};
+  \node[tr] (t1) at (-4.5,-3.4) {}; \node[font=\scriptsize] at (-4.5,-4.25) {Cây $T_1$};
+  \node[tr] (t2) at (-1.5,-3.4) {}; \node[font=\scriptsize] at (-1.5,-4.25) {Cây $T_2$};
+  \node[tr] (tB) at (3.9,-3.4) {};  \node[font=\scriptsize] at (3.9,-4.25) {Cây $T_B$};
+  \foreach \b in {b1,b2,bB} \draw[ar] (D.south) -- (\b.north);
+  \draw[ar] (b1) -- (t1); \draw[ar] (b2) -- (t2); \draw[ar] (bB) -- (tB);
+  \node[bx,fill=orange!15,minimum width=6.4cm] (avg) at (-0.3,-5.5) {$\hat y = \frac{1}{B}\sum_b T_b(\mathbf{x})$ \quad (trung bình)};
+  \draw[ar] (-4.5,-4.5) -- (avg.north west);
+  \draw[ar] (-1.5,-4.5) -- (avg);
+  \draw[ar] (3.9,-4.5) -- (avg.north east);
+  \node[font=\scriptsize,align=left,anchor=west] at (5.4,-3.2) {mỗi nút chỉ xét\\$m$ thuộc tính ngẫu nhiên};
+  \node[font=\scriptsize,align=left,anchor=west] at (5.4,-1.8) {mẫu OOB $\approx 36{,}8\%$\\dùng để ước lượng lỗi};
+\end{tikzpicture}
+\caption{Sơ đồ thuật toán Random Forest Regression}
+\label{fig:3.5.1}
+\end{figure}
+
+\subsection{Vì sao lấy trung bình giúp giảm sai số}
+\label{sec:3.5.2}
+
+Giả sử mỗi cây có phương sai dự đoán $\sigma^2$ và hệ số tương quan giữa hai cây bất kỳ là $\rho$. Phương sai của trung bình $B$ cây là
+\begin{equation}
+\operatorname{Var}\bigl(\hat y_{\text{RF}}\bigr) = \rho\,\sigma^2 + \frac{1-\rho}{B}\,\sigma^2 .
+\label{eq:3.8}
+\end{equation}
+Khi $B$ tăng, số hạng thứ hai tiến về 0, nên thêm cây không làm mô hình quá khớp hơn mà chỉ tốn thời gian tính. Số hạng thứ nhất chỉ giảm được khi các cây ít tương quan -- đó là vai trò của việc chọn ngẫu nhiên $m < p$ thuộc tính tại mỗi nút. Các cây trong rừng thường được để sâu (độ chệch thấp, phương sai cao) vì phương sai sẽ được lấy trung bình triệt tiêu bớt.
+
+\subsection{Mẫu OOB và độ quan trọng của thuộc tính}
+\label{sec:3.5.3}
+
+Do lấy mẫu bootstrap, mỗi cây bỏ ra khoảng $(1 - 1/n)^n \approx e^{-1} \approx 36{,}8\%$ mẫu huấn luyện -- gọi là mẫu \textbf{out-of-bag} (OOB) -- có thể dùng để ước lượng lỗi tổng quát hóa mà không cần tập kiểm chứng riêng. Random Forest cung cấp hai cách đo độ quan trọng thuộc tính:
+\begin{itemize}
+  \item \textbf{MDI} (Mean Decrease in Impurity): tổng mức giảm SSE do thuộc tính đó tạo ra trên mọi nút của mọi cây, chuẩn hóa về tổng bằng 1. Tính nhanh nhưng thiên vị thuộc tính có nhiều giá trị khác nhau.
+  \item \textbf{Độ quan trọng hoán vị} (permutation importance): xáo trộn ngẫu nhiên cột thuộc tính $j$ trên tập đánh giá và đo mức tăng sai số (RMSE). Thuộc tính càng quan trọng thì sai số tăng càng nhiều. Cách này áp dụng được cho mọi mô hình và được nhóm dùng làm thước đo chính.
+\end{itemize}
+Bảng~\ref{tab:3.5.1} liệt kê các siêu tham số chính của Random Forest trong scikit-learn.
+
+\begin{table}[H]
+\caption{Các siêu tham số chính của RandomForestRegressor}
+\label{tab:3.5.1}
+\centering
+\begin{tabularx}{\linewidth}{|L{3.6cm}|Y|L{3.6cm}|}
+\hline
+\thead{Siêu tham số} & \thead{Ý nghĩa} & \thead{Ảnh hưởng khi tăng}\\ \hline
+\texttt{n\_estimators} & Số cây $B$ & Ổn định hơn, chậm hơn; không gây quá khớp\\ \hline
+\texttt{max\_depth} & Độ sâu tối đa mỗi cây & Mô hình phức tạp hơn, dễ quá khớp\\ \hline
+\texttt{min\_samples\_leaf} & Số mẫu tối thiểu ở một lá & Cây trơn hơn, giảm quá khớp\\ \hline
+\texttt{max\_features} & Tỉ lệ thuộc tính xét tại mỗi nút ($m/p$) & Cây tương quan nhau hơn, mỗi cây mạnh hơn\\ \hline
+\texttt{bootstrap} & Có lấy mẫu bootstrap hay không & --\\ \hline
+\end{tabularx}
+\end{table}
+
+\section{Các độ đo đánh giá mô hình hồi quy}
+\label{sec:3.6}
+
+Gọi $y_i$ là giá trị thật, $\hat y_i$ là giá trị dự đoán và $\bar y$ là trung bình giá trị thật trên tập đánh giá gồm $n$ mẫu:
+\begin{align}
+\text{MAE} &= \frac{1}{n}\sum_{i=1}^{n}|y_i - \hat y_i|, \label{eq:3.9}\\
+\text{MSE} &= \frac{1}{n}\sum_{i=1}^{n}(y_i - \hat y_i)^2, \qquad \text{RMSE} = \sqrt{\text{MSE}}, \label{eq:3.10}\\
+R^2 &= 1 - \frac{\sum_{i=1}^{n}(y_i - \hat y_i)^2}{\sum_{i=1}^{n}(y_i - \bar y)^2}, \label{eq:3.11}\\
+\text{MAPE} &= \frac{100\%}{n}\sum_{i=1}^{n}\left|\frac{y_i - \hat y_i}{y_i}\right|. \label{eq:3.12}
+\end{align}
+Ý nghĩa và cách dùng của từng độ đo được so sánh tại Bảng~\ref{tab:3.6.1}. Nhóm dùng \textbf{RMSE} làm tiêu chí chọn mô hình và báo cáo đồng thời cả bốn độ đo, vì mỗi độ đo nhìn sai số từ một góc khác nhau. Đặc biệt, $R^2$ cho phép so sánh giữa các biến đích có đơn vị khác nhau; $R^2 = 0$ tương ứng với mô hình luôn dự đoán trung bình (mô hình Dummy), $R^2 < 0$ nghĩa là còn kém hơn cả việc dự đoán trung bình.
+
+\begin{table}[H]
+\caption{So sánh các độ đo đánh giá hồi quy}
+\label{tab:3.6.1}
+\centering
+\begin{tabularx}{\linewidth}{|L{1.6cm}|L{2.3cm}|Y|Y|}
+\hline
+\thead{Độ đo} & \thead{Đơn vị} & \thead{Ý nghĩa} & \thead{Lưu ý}\\ \hline
+MAE & Như biến đích & Sai lệch trung bình, dễ hiểu với bác sĩ & Bền với ngoại lai; không phạt nặng sai số lớn\\ \hline
+RMSE & Như biến đích & Phạt nặng các sai số lớn & Nhạy với ngoại lai; luôn $\geq$ MAE\\ \hline
+R² & Không đơn vị & Tỉ lệ phương sai của biến đích được mô hình giải thích & Phụ thuộc phương sai của tập đánh giá; so sánh được giữa các bài toán\\ \hline
+MAPE & \% & Sai số tương đối & Không xác định khi $y_i = 0$; thiên vị khi $y_i$ nhỏ\\ \hline
+\end{tabularx}
+\end{table}
+
+\section{Kiểm định chéo và tinh chỉnh siêu tham số}
+\label{sec:3.7}
+
+\subsection{K-fold cross-validation}
+\label{sec:3.7.1}
+
+Đánh giá trên một lần chia duy nhất có phương sai lớn, nhất là khi dữ liệu không nhiều. \textbf{Kiểm định chéo $K$ lần} (K-fold CV) chia tập huấn luyện thành $K$ phần (fold) bằng nhau; lần lượt dùng mỗi fold làm tập kiểm định và $K-1$ fold còn lại để huấn luyện (Hình~\ref{fig:3.7.1}), rồi lấy trung bình $K$ kết quả. Nhóm dùng $K = 5$ với xáo trộn ngẫu nhiên cố định. Điểm quan trọng: toàn bộ Pipeline (gồm cả tiền xử lý) được \texttt{fit} lại trên phần huấn luyện của từng fold, nên fold kiểm định không làm rò rỉ thông tin.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\scriptsize,x=1cm,y=0.62cm]
+  \foreach \rw in {1,...,5}{
+    \node[anchor=east,font=\small] at (-0.15,-\rw) {Lần \rw};
+    \foreach \cl in {1,...,5}{
+      \ifnum\cl=\rw
+        \draw[fill=orange!35] (2*\cl-2,-\rw-0.4) rectangle (2*\cl-0.05,-\rw+0.4);
+        \node at (2*\cl-1.02,-\rw) {kiểm định};
+      \else
+        \draw[fill=blue!10] (2*\cl-2,-\rw-0.4) rectangle (2*\cl-0.05,-\rw+0.4);
+        \node at (2*\cl-1.02,-\rw) {huấn luyện};
+      \fi
+    }
+    \node[anchor=west,font=\small] at (10.1,-\rw) {$\rightarrow$ RMSE$_{\rw}$};
+  }
+  \node[anchor=west,font=\small] at (10.1,-6.1) {CV $= \frac{1}{5}\sum_k$ RMSE$_k$};
+\end{tikzpicture}
+\caption{Kiểm định chéo 5 lần trên tập huấn luyện}
+\label{fig:3.7.1}
+\end{figure}
+
+\subsection{Tìm kiếm lưới và hiện tượng quá khớp}
+\label{sec:3.7.2}
+
+\textbf{Tìm kiếm lưới} (grid search) thử mọi tổ hợp siêu tham số trong một lưới cho trước, đánh giá mỗi tổ hợp bằng K-fold CV và chọn tổ hợp có sai số CV nhỏ nhất. Sai số của một mô hình có thể phân tích thành \textbf{độ chệch} (bias -- mô hình quá đơn giản, \textit{chưa khớp}) và \textbf{phương sai} (variance -- mô hình quá phức tạp, \textit{quá khớp} dữ liệu huấn luyện). Dấu hiệu quá khớp là sai số trên dữ liệu huấn luyện rất nhỏ nhưng sai số CV lớn; siêu tham số như \texttt{max\_depth} hay $\alpha$ điều khiển sự cân bằng này. Việc chọn mô hình và siêu tham số chỉ dựa trên CV trong tập huấn luyện, tuyệt đối không dựa trên tập test.
+
+\section{So sánh Linear Regression và Random Forest Regression}
+\label{sec:3.8}
+
+Bảng~\ref{tab:3.8.1} tổng hợp đặc điểm của hai mô hình trọng tâm. Không có mô hình nào luôn tốt hơn: Random Forest thắng khi quan hệ phi tuyến và có tương tác giữa các thuộc tính; Linear Regression có thể ngang hoặc tốt hơn khi quan hệ gần tuyến tính, dữ liệu nhiễu nhiều hoặc ít mẫu. Chương 4 kiểm chứng điều này trên dữ liệu thật.
+
+\begin{table}[H]
+\caption{So sánh Linear Regression và Random Forest Regression}
+\label{tab:3.8.1}
+\centering
+\begin{tabularx}{\linewidth}{|L{3.4cm}|Y|Y|}
+\hline
+\thead{Tiêu chí} & \thead{Linear Regression} & \thead{Random Forest Regression}\\ \hline
+Dạng hàm & Tuyến tính theo thuộc tính & Hằng từng khúc, trung bình nhiều cây; phi tuyến\\ \hline
+Tham số & $p+1$ hệ số, nghiệm đóng & Hàng nghìn nút; nhiều siêu tham số\\ \hline
+Tương tác giữa thuộc tính & Phải tự tạo đặc trưng tương tác & Tự động nắm bắt\\ \hline
+Chuẩn hóa dữ liệu & Cần (khi điều chuẩn, khi so sánh hệ số) & Không cần\\ \hline
+Ngoại lai & Nhạy & Bền vững hơn\\ \hline
+Ngoại suy ngoài miền huấn luyện & Có (theo đường thẳng) & Không (dự đoán bị chặn trong khoảng giá trị đã thấy)\\ \hline
+Diễn giải & Hệ số trực tiếp, rõ dấu & Độ quan trọng thuộc tính; khó giải thích từng dự đoán\\ \hline
+Chi phí tính toán & Rất thấp & Cao hơn, song song hóa được\\ \hline
+Rủi ro chính & Chưa khớp (bias cao) & Quá khớp nếu cây quá sâu và ít dữ liệu\\ \hline
+\end{tabularx}
+\end{table}

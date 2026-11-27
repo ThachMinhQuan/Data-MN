@@ -1,0 +1,198 @@
+% ===================== Chương 1 =====================
+\chapter{TỔNG QUAN VỀ KHAI PHÁ DỮ LIỆU VÀ BÀI TOÁN HỒI QUY TRONG Y TẾ}
+\label{chap:1}
+
+\section{Đặt vấn đề và tính cấp thiết của đề tài}
+\label{sec:1.1}
+
+Quá trình số hóa hệ thống y tế -- bệnh án điện tử, phần mềm quản lý xét nghiệm, thiết bị đeo theo dõi sức khỏe -- khiến khối lượng dữ liệu y tế tăng rất nhanh. Mỗi lượt khám để lại hàng chục chỉ số sinh hóa, nhân trắc và tiền sử bệnh. Tuy vậy, phần lớn dữ liệu này mới chỉ được \textit{lưu trữ} chứ chưa được \textit{khai thác}: bác sĩ đọc từng phiếu xét nghiệm riêng lẻ và so với ngưỡng tham chiếu, trong khi các quan hệ nhiều chiều giữa các chỉ số, hay xu hướng chung trên hàng nghìn bệnh nhân, khó nhận ra bằng mắt thường.
+
+Khai phá dữ liệu (data mining) cung cấp các phương pháp để biến khối dữ liệu đó thành tri thức có ích. Trong y tế, rất nhiều câu hỏi thực tế có đầu ra là \textbf{một con số liên tục} chứ không phải một nhãn, được tóm tắt tại Bảng~\ref{tab:1.1.1}. Những câu hỏi này thuộc lớp bài toán \textbf{hồi quy}. Ngay trong bài giảng giới thiệu môn học, ví dụ minh họa cho bài toán hồi quy cũng là một bài toán y tế: bệnh viện dự đoán số ngày hồi phục sau phẫu thuật dựa trên tuổi, chỉ số khối cơ thể, tiền sử bệnh, loại và thời gian phẫu thuật, bằng Linear Regression hoặc Random Forest Regression.
+
+\begin{table}[H]
+\caption{Một số câu hỏi dự báo định lượng trong y tế}
+\label{tab:1.1.1}
+\centering
+\begin{tabularx}{\linewidth}{|L{4.0cm}|Y|L{3.4cm}|}
+\hline
+\thead{Câu hỏi dự báo} & \thead{Dữ liệu đầu vào điển hình} & \thead{Đại lượng đầu ra}\\ \hline
+Thời gian hồi phục sau phẫu thuật & Tuổi, BMI, tiền sử bệnh, loại và thời lượng phẫu thuật & Số ngày (liên tục)\\ \hline
+Mức đường huyết lúc đói & Tuổi, giới, mỡ máu, chức năng gan -- thận, HbA1C & mmol/L\\ \hline
+Chức năng thận & Tuổi, giới, Ure, huyết áp, bệnh nền & Creatinine (µmol/L)\\ \hline
+Mức tiến triển bệnh sau một năm & Các chỉ số sinh hóa lúc ban đầu & Điểm tiến triển\\ \hline
+Chi phí và số ngày nằm viện & Chẩn đoán, thủ thuật, tuổi, bảo hiểm & Đồng, ngày\\ \hline
+\end{tabularx}
+\end{table}
+
+Đối với nhóm, đề tài còn có ý nghĩa thực tiễn: trước đây nhóm đã xây dựng một phần mềm \textit{phân loại} nguy cơ tiểu đường (có/không) từ bộ dữ liệu xét nghiệm \texttt{CSDL\_TieuDuong.csv}. Câu hỏi tự nhiên tiếp theo là liệu có thể \textit{ước lượng giá trị} của một chỉ số xét nghiệm từ các chỉ số còn lại hay không, và khi nào thì việc ước lượng đó đáng tin cậy. Trả lời câu hỏi này đòi hỏi đi lại toàn bộ quy trình khai phá dữ liệu một cách nghiêm túc, từ hiểu dữ liệu, làm sạch, đến mô hình hóa và đánh giá -- đúng tinh thần của học phần.
+
+\section{Khai phá dữ liệu và quá trình phát hiện tri thức}
+\label{sec:1.2}
+
+\textbf{Khai phá dữ liệu} là quá trình tìm ra các mẫu, quy luật, mối quan hệ có giá trị, mới và hiểu được từ các tập dữ liệu lớn bằng các phương pháp thống kê, học máy và cơ sở dữ liệu. Khai phá dữ liệu là một lĩnh vực liên ngành, giao thoa giữa thống kê, học máy, cơ sở dữ liệu, trực quan hóa và tri thức chuyên môn của từng lĩnh vực ứng dụng.
+
+Theo cách nhìn kinh điển, khai phá dữ liệu là \textit{một bước} trong quá trình lớn hơn gọi là \textbf{phát hiện tri thức trong cơ sở dữ liệu} (Knowledge Discovery in Databases -- KDD), minh họa tại Hình~\ref{fig:1.2.1}. Các bước trước khai phá -- làm sạch, tích hợp, lựa chọn và biến đổi dữ liệu -- thường chiếm phần lớn thời gian của một dự án; bước sau khai phá là đánh giá và trình bày tri thức cho người dùng.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,
+  st/.style={draw,rounded corners=2pt,fill=blue!6,minimum width=2.15cm,minimum height=1.0cm,align=center},
+  dt/.style={draw,cylinder,shape border rotate=90,aspect=0.18,fill=gray!10,minimum width=1.3cm,minimum height=1.0cm,align=center,font=\scriptsize},
+  ar/.style={-{Stealth[length=2.2mm]},thick}]
+  \node[dt] (db) at (0,0) {Dữ liệu\\gốc};
+  \node[st] (s1) at (2.5,0) {Làm sạch\\và tích hợp};
+  \node[st] (s2) at (5.3,0) {Lựa chọn\\và biến đổi};
+  \node[st,fill=orange!15] (s3) at (8.1,0) {Khai phá\\dữ liệu};
+  \node[st] (s4) at (10.9,0) {Đánh giá\\và trình bày};
+  \node[draw,rounded corners=2pt,fill=green!10,minimum width=1.5cm,minimum height=1.0cm] (k) at (13.4,0) {Tri thức};
+  \draw[ar] (db) -- (s1); \draw[ar] (s1) -- (s2); \draw[ar] (s2) -- (s3); \draw[ar] (s3) -- (s4); \draw[ar] (s4) -- (k);
+  \node[font=\scriptsize,below=2pt of s2,align=center] {dữ liệu đích};
+  \node[font=\scriptsize,below=2pt of s3,align=center] {mẫu / mô hình};
+  \draw[ar,dashed,gray] (s4.north) to[out=150,in=30] node[above,font=\scriptsize,text=black] {quay lại khi kết quả chưa đạt} (s1.north);
+\end{tikzpicture}
+\caption{Các bước của quá trình phát hiện tri thức KDD}
+\label{fig:1.2.1}
+\end{figure}
+
+\section{Quy trình chuẩn CRISP-DM}
+\label{sec:1.3}
+
+\textbf{CRISP-DM} (Cross-Industry Standard Process for Data Mining) là quy trình chuẩn, không phụ thuộc ngành và công cụ, được dùng rộng rãi nhất cho các dự án khai phá dữ liệu. Quy trình gồm sáu pha (Hình~\ref{fig:1.3.1}); các mũi tên hai chiều thể hiện việc thường xuyên phải quay lại pha trước, đặc biệt giữa \textit{hiểu nghiệp vụ -- hiểu dữ liệu} và \textit{chuẩn bị dữ liệu -- mô hình hóa}. Vòng ngoài cùng nhấn mạnh rằng khai phá dữ liệu là quá trình lặp: kết quả triển khai đặt ra câu hỏi mới cho vòng tiếp theo.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,
+  ph/.style={draw,rounded corners=3pt,fill=blue!6,minimum width=2.9cm,minimum height=0.95cm,align=center},
+  ar/.style={-{Stealth[length=2mm]},thick},
+  dar/.style={{Stealth[length=2mm]}-{Stealth[length=2mm]},thick}]
+  \node[draw,cylinder,shape border rotate=90,aspect=0.2,fill=gray!12,minimum width=1.8cm,minimum height=1.3cm] (d) at (0,0) {Dữ liệu};
+  \node[ph] (p1) at (-3.4,2.3) {1. Hiểu nghiệp vụ};
+  \node[ph] (p2) at (3.4,2.3) {2. Hiểu dữ liệu};
+  \node[ph] (p3) at (4.6,0) {3. Chuẩn bị dữ liệu};
+  \node[ph] (p4) at (3.4,-2.3) {4. Mô hình hóa};
+  \node[ph] (p5) at (-3.4,-2.3) {5. Đánh giá};
+  \node[ph,fill=green!10] (p6) at (-4.6,0) {6. Triển khai};
+  \draw[dar] (p1) -- (p2);
+  \draw[ar] (p2) -- (p3);
+  \draw[dar] (p3) -- (p4);
+  \draw[ar] (p4) -- (p5);
+  \draw[ar] (p5) -- (p1);
+  \draw[ar] (p5) -- (p6);
+\end{tikzpicture}
+\caption{Sáu pha của quy trình CRISP-DM}
+\label{fig:1.3.1}
+\end{figure}
+
+Bảng~\ref{tab:1.3.1} tóm tắt nhiệm vụ của từng pha và cách nhóm áp dụng trong đề tài; cấu trúc Chương 4 cũng đi theo đúng thứ tự này.
+
+\begin{table}[H]
+\caption{Nhiệm vụ của các pha CRISP-DM và cách áp dụng trong đề tài}
+\label{tab:1.3.1}
+\centering
+\begin{tabularx}{\linewidth}{|L{2.7cm}|Y|Y|}
+\hline
+\thead{Pha} & \thead{Nhiệm vụ chính} & \thead{Áp dụng trong đề tài}\\ \hline
+Hiểu nghiệp vụ & Xác định mục tiêu, tiêu chí thành công, ràng buộc, rủi ro & Dự báo Glucose lúc đói từ các xét nghiệm khác; công cụ hỗ trợ, không thay chẩn đoán\\ \hline
+Hiểu dữ liệu & Thu thập, mô tả, khám phá, kiểm tra chất lượng dữ liệu & Thống kê mô tả, boxplot, tương quan, phát hiện giá trị gai và lỗi nhập liệu\\ \hline
+Chuẩn bị dữ liệu & Chọn, làm sạch, xây dựng, tích hợp, định dạng dữ liệu & Đồng bộ nhãn, sửa lỗi dấu thập phân, coi giá trị gai là thiếu, Pipeline điền thiếu -- kẹp phân vị -- log -- chuẩn hóa\\ \hline
+Mô hình hóa & Chọn kỹ thuật, thiết kế kiểm thử, xây dựng và đánh giá sơ bộ mô hình & Chia 70/15/15; Dummy, Linear, Ridge, KNN, CART, Random Forest; tinh chỉnh bằng 5-fold CV\\ \hline
+Đánh giá & Đánh giá kết quả theo mục tiêu nghiệp vụ, rà soát quy trình & MAE, RMSE, R², MAPE trên tập test; phân tích phần dư, độ quan trọng đặc trưng; so sánh mục tiêu\\ \hline
+Triển khai & Lập kế hoạch triển khai, giám sát, báo cáo & Đề xuất tích hợp vào phần mềm chẩn đoán đã có; báo cáo này\\ \hline
+\end{tabularx}
+\end{table}
+
+\section{Các bài toán chính của khai phá dữ liệu}
+\label{sec:1.4}
+
+Tùy theo dạng tri thức cần tìm, các bài toán khai phá dữ liệu được chia thành hai nhóm: \textbf{dự đoán} (predictive) -- học từ dữ liệu có nhãn để dự đoán giá trị của biến đích cho dữ liệu mới -- và \textbf{mô tả} (descriptive) -- tìm cấu trúc, quy luật ẩn trong dữ liệu không có nhãn. Bảng~\ref{tab:1.4.1} trình bày năm bài toán chính cùng ví dụ trong lĩnh vực y tế.
+
+\begin{table}[H]
+\caption{Các bài toán chính của khai phá dữ liệu và ví dụ trong y tế}
+\label{tab:1.4.1}
+\centering
+\begin{tabularx}{\linewidth}{|L{2.9cm}|L{1.9cm}|Y|Y|}
+\hline
+\thead{Bài toán} & \thead{Nhóm} & \thead{Đầu ra} & \thead{Ví dụ y tế}\\ \hline
+Phân loại (classification) & Dự đoán & Nhãn rời rạc thuộc tập lớp cho trước & Có/không nguy cơ tiểu đường (sản phẩm cũ của nhóm)\\ \hline
+\textbf{Hồi quy (regression)} & Dự đoán & \textbf{Giá trị số liên tục} & \textbf{Ước lượng Glucose, Creatinine, số ngày hồi phục}\\ \hline
+Phân cụm (clustering) & Mô tả & Các nhóm đối tượng tương tự nhau & Phân nhóm bệnh nhân theo hồ sơ xét nghiệm\\ \hline
+Luật kết hợp (association) & Mô tả & Tập mục phổ biến, luật X $\Rightarrow$ Y & Các bệnh thường đi kèm, thuốc thường kê cùng nhau\\ \hline
+Phát hiện ngoại lai (outlier detection) & Mô tả & Đối tượng khác biệt bất thường & Kết quả xét nghiệm bất thường, gian lận bảo hiểm\\ \hline
+\end{tabularx}
+\end{table}
+
+\section{Bài toán hồi quy và ứng dụng trong dự báo y tế}
+\label{sec:1.5}
+
+\subsection{Phát biểu bài toán hồi quy}
+\label{sec:1.5.1}
+
+Cho tập dữ liệu huấn luyện $D = \{(\mathbf{x}_i, y_i)\}_{i=1}^{n}$, trong đó $\mathbf{x}_i \in \mathbb{R}^{p}$ là véc-tơ $p$ thuộc tính của đối tượng thứ $i$ và $y_i \in \mathbb{R}$ là giá trị của biến đích liên tục. Bài toán hồi quy là tìm một hàm $\hat{f}: \mathbb{R}^p \to \mathbb{R}$ sao cho với đối tượng mới $\mathbf{x}$, giá trị dự đoán $\hat{y} = \hat{f}(\mathbf{x})$ gần với giá trị thật $y$ nhất theo một hàm mất mát, thường là sai số bình phương:
+\begin{equation}
+\hat{f} = \arg\min_{f \in \mathcal{F}} \; \frac{1}{n}\sum_{i=1}^{n} \bigl(y_i - f(\mathbf{x}_i)\bigr)^2 ,
+\label{eq:1.1}
+\end{equation}
+trong đó $\mathcal{F}$ là họ hàm mà mô hình có thể biểu diễn: các hàm tuyến tính (Linear Regression), các hàm hằng từng khúc (cây hồi quy) hay trung bình của nhiều cây (Random Forest). Điểm mấu chốt là ta không quan tâm $\hat f$ khớp tốt trên $D$ mà quan tâm nó \textbf{tổng quát hóa} tốt trên dữ liệu chưa gặp -- vì vậy phải đánh giá trên tập dữ liệu tách riêng (Chương 3).
+
+\subsection{So sánh hồi quy và phân loại}
+\label{sec:1.5.2}
+
+Hồi quy và phân loại đều là học có giám sát, dùng chung phần lớn quy trình (chia tập, tiền xử lý, kiểm định chéo), nhưng khác nhau về bản chất đầu ra, hàm mất mát và độ đo đánh giá (Bảng~\ref{tab:1.5.1}). Nhiều thuật toán có cả hai phiên bản: cây quyết định phân loại dùng độ hỗn tạp Gini/entropy để chia nút, còn cây hồi quy dùng mức giảm phương sai; rừng ngẫu nhiên phân loại lấy biểu quyết đa số, còn rừng hồi quy lấy trung bình.
+
+\begin{table}[H]
+\caption{So sánh bài toán hồi quy và bài toán phân loại}
+\label{tab:1.5.1}
+\centering
+\begin{tabularx}{\linewidth}{|L{3.2cm}|Y|Y|}
+\hline
+\thead{Tiêu chí} & \thead{Phân loại} & \thead{Hồi quy}\\ \hline
+Biến đích & Rời rạc (nhãn lớp) & Liên tục (số thực)\\ \hline
+Hàm mất mát thường dùng & Log-loss, entropy chéo & Sai số bình phương, sai số tuyệt đối\\ \hline
+Độ đo đánh giá & Accuracy, Precision, Recall, F1, ROC-AUC & MAE, RMSE, R², MAPE\\ \hline
+Tiêu chí chia nút của cây & Gini, entropy, information gain & Giảm phương sai / MSE\\ \hline
+Kết hợp trong rừng ngẫu nhiên & Biểu quyết đa số & Trung bình các cây\\ \hline
+Ví dụ trong đề tài & Có/không nguy cơ tiểu đường & Giá trị Glucose (mmol/L)\\ \hline
+\end{tabularx}
+\end{table}
+
+Một bài toán hồi quy có thể chuyển thành bài toán phân loại bằng cách đặt ngưỡng trên giá trị dự đoán. Chẳng hạn, ngưỡng chẩn đoán đái tháo đường theo ADA và WHO là đường huyết lúc đói $\geq 7{,}0$ mmol/L. Nhóm sẽ dùng chính quan hệ này để đối chiếu mô hình hồi quy với nhãn phân loại sẵn có trong dữ liệu (Mục~\ref{sec:4.6}).
+
+\subsection{Ứng dụng của hồi quy trong y tế và những lưu ý}
+\label{sec:1.5.3}
+
+Các mô hình hồi quy được dùng trong y tế để: (i) \textbf{ước lượng} một chỉ số khi chưa có hoặc tốn kém để đo; (ii) \textbf{sàng lọc}, ưu tiên bệnh nhân cần xét nghiệm chuyên sâu; (iii) \textbf{dự báo diễn tiến} như mức tiến triển bệnh, thời gian nằm viện; và (iv) \textbf{hiểu mối liên hệ} giữa các yếu tố thông qua hệ số hồi quy hay độ quan trọng đặc trưng. Bên cạnh đó cần lưu ý ba điểm khi trình bày kết quả:
+\begin{itemize}
+  \item \textbf{Tương quan không phải nhân quả.} Một chỉ số có hệ số lớn chỉ cho biết nó \textit{liên quan đến} hoặc \textit{đóng góp vào} dự đoán, không chứng minh nó \textit{gây ra} sự thay đổi của biến đích.
+  \item \textbf{Mô hình là công cụ hỗ trợ}, không thay thế chẩn đoán của bác sĩ và xét nghiệm trực tiếp.
+  \item \textbf{Kết quả gắn với dữ liệu huấn luyện}: một mô hình tốt trên bộ dữ liệu này chưa chắc tốt ở bệnh viện khác, với quần thể bệnh nhân khác.
+\end{itemize}
+
+\section{Mục tiêu, phạm vi và môi trường thực hiện}
+\label{sec:1.6}
+
+\textbf{Mục tiêu} của bài tập lớn:
+\begin{enumerate}
+  \item Hệ thống hóa kiến thức về quy trình khai phá dữ liệu, hiểu dữ liệu, tiền xử lý và các mô hình hồi quy, trọng tâm là Linear Regression và Random Forest Regression.
+  \item Áp dụng quy trình CRISP-DM lên bộ dữ liệu xét nghiệm \texttt{CSDL\_TieuDuong.csv}: phát hiện và xử lý các vấn đề chất lượng dữ liệu có lý do, có số liệu minh chứng.
+  \item Xây dựng, tinh chỉnh và đánh giá khách quan các mô hình dự báo Glucose lúc đói; so sánh với hai chỉ số khác (Creatinine, ALT) và với một bộ dữ liệu y tế công khai để rút ra khi nào hồi quy dự báo tốt hay kém.
+\end{enumerate}
+
+\textbf{Phạm vi}: dữ liệu dạng bảng, một thời điểm cho mỗi bệnh nhân (không có chuỗi thời gian); các mô hình hồi quy cổ điển trong thư viện scikit-learn; đánh giá trên tập test tách riêng. Báo cáo không xây dựng mô hình học sâu và không đánh giá lâm sàng. Môi trường thực hiện được liệt kê tại Bảng~\ref{tab:1.6.1}.
+
+\begin{table}[H]
+\caption{Môi trường phần cứng và phần mềm thực hiện}
+\label{tab:1.6.1}
+\centering
+\begin{tabularx}{\linewidth}{|L{4.2cm}|Y|}
+\hline
+\thead{Thành phần} & \thead{Cấu hình / phiên bản}\\ \hline
+Bộ xử lý, bộ nhớ & Intel Core i5-14600KF, 32 GB RAM\\ \hline
+Hệ điều hành & Windows 10 Pro for Workstations\\ \hline
+Ngôn ngữ & Python 3.13.7\\ \hline
+Thư viện xử lý dữ liệu & pandas 3.0.6, NumPy 2.4.6, SciPy 1.18.1\\ \hline
+Thư viện học máy & scikit-learn 1.9.1, joblib 1.6.0\\ \hline
+Trực quan hóa & Matplotlib 3.11.2\\ \hline
+Soạn thảo báo cáo & XeLaTeX (MiKTeX 26.2), TikZ\\ \hline
+Dữ liệu & \texttt{CSDL\_TieuDuong.csv} (\NRows{} dòng $\times$ \NCols{} cột); \texttt{sklearn.datasets.load\_diabetes} (\BmRows{} dòng)\\ \hline
+\end{tabularx}
+\end{table}

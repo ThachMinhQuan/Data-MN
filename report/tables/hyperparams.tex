@@ -1,0 +1,8 @@
+\begin{tabularx}{\linewidth}{|L{2.6cm}|Y|L{4.6cm}|}
+\hline
+\thead{Mô hình} & \thead{Không gian tìm kiếm} & \thead{Tham số tốt nhất (CV)}\\ \hline
+Ridge & $\alpha \in \{0{,}01; 0{,}1; 1; 10; 100\}$ & $\alpha$ = 100; không log mục tiêu\\ \hline
+KNN Regression & $k \in \{5, 15, 30, 50\}$; trọng số đều / theo khoảng cách & $k$ = 30; trọng số = đều; không log mục tiêu\\ \hline
+Cây hồi quy CART & max\_depth $\in \{3,5,8,12\}$; min\_samples\_leaf $\in \{5,20,50\}$ & max\_depth = 5; min\_samples\_leaf = 20; log mục tiêu\\ \hline
+Random Forest & 300 cây; max\_depth $\in \{\text{không giới hạn}, 8, 16\}$; min\_samples\_leaf $\in \{1,5,15\}$; max\_features $\in \{0{,}33; 0{,}6; 1\}$ & max\_depth = 8; max\_features = 0,6; min\_samples\_leaf = 15; không log mục tiêu\\ \hline
+\end{tabularx}

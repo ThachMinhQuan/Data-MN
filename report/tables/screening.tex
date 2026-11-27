@@ -1,0 +1,11 @@
+\begin{tabularx}{\linewidth}{|L{3.4cm}|C{0.9cm}|C{0.9cm}|C{0.9cm}|C{0.9cm}|Y|Y|Y|}
+\hline
+\thead{Nguồn giá trị} & \thead{TP} & \thead{FP} & \thead{FN} & \thead{TN} & \thead{Recall} & \thead{Precision} & \thead{Specificity}\\ \hline
+Glucose thực tế & 155 & 0 & 6 & 438 & 0,963 & 1,000 & 1,000\\ \hline
+Dummy (trung bình) & 0 & 0 & 161 & 438 & 0,000 & -- & 1,000\\ \hline
+Linear Regression & 79 & 79 & 82 & 359 & 0,491 & 0,500 & 0,820\\ \hline
+Ridge & 77 & 75 & 84 & 363 & 0,478 & 0,507 & 0,829\\ \hline
+KNN Regression & 65 & 67 & 96 & 371 & 0,404 & 0,492 & 0,847\\ \hline
+Cây hồi quy CART & 49 & 23 & 112 & 415 & 0,304 & 0,681 & 0,947\\ \hline
+Random Forest & 63 & 47 & 98 & 391 & 0,391 & 0,573 & 0,893\\ \hline
+\end{tabularx}

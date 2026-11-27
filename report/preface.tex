@@ -1,0 +1,22 @@
+% ===================== preface.tex =====================
+\unnumchapter{Lời nói đầu}
+
+Ngành y tế đang tích lũy một lượng dữ liệu rất lớn từ hồ sơ bệnh án điện tử, kết quả xét nghiệm và các thiết bị theo dõi sức khỏe. Khai thác được tri thức ẩn trong khối dữ liệu này giúp bác sĩ sàng lọc sớm, theo dõi diễn tiến bệnh và phân bổ nguồn lực hợp lý hơn. Nhiều câu hỏi lâm sàng có dạng \textbf{dự báo một đại lượng liên tục} -- mức đường huyết, chỉ số chức năng thận, số ngày nằm viện, thời gian hồi phục sau phẫu thuật -- và đó chính là lớp bài toán \textbf{hồi quy} (regression) trong khai phá dữ liệu.
+
+Báo cáo này trình bày kết quả bài tập lớn học phần \textbf{Khai phá dữ liệu} với đề tài \textit{Mô hình hồi quy trong dự báo y tế}. Nhóm tìm hiểu hai mô hình trọng tâm là \textbf{Linear Regression} và \textbf{Random Forest Regression}, đặt cạnh các mô hình đối chứng (Dummy, Ridge, KNN, cây hồi quy CART), rồi áp dụng theo quy trình \textbf{CRISP-DM} lên bộ dữ liệu xét nghiệm \texttt{CSDL\_TieuDuong.csv} gồm \NRows{} bệnh nhân -- bộ dữ liệu mà nhóm đã dùng cho sản phẩm chẩn đoán nguy cơ tiểu đường trước đây. Nội dung gồm bốn chương:
+\begin{itemize}
+  \item \textbf{Chương 1} giới thiệu khai phá dữ liệu, quy trình KDD và CRISP-DM, các bài toán chính, vị trí của bài toán hồi quy và ứng dụng của nó trong y tế; nêu mục tiêu, phạm vi và môi trường thực hiện.
+  \item \textbf{Chương 2} trình bày cơ sở lý thuyết về hiểu dữ liệu (kiểu thuộc tính, thống kê mô tả, boxplot, tương quan, kiểm định chi-square) và tiền xử lý dữ liệu (làm sạch, tích hợp, biến đổi, chuẩn hóa, rút gọn, lấy mẫu), kèm nguyên tắc chống rò rỉ dữ liệu.
+  \item \textbf{Chương 3} phân tích các mô hình hồi quy: hồi quy tuyến tính và bình phương tối thiểu, Ridge, cây hồi quy CART, rừng ngẫu nhiên, cùng các độ đo MAE, RMSE, R², MAPE và kỹ thuật kiểm định chéo, tinh chỉnh siêu tham số.
+  \item \textbf{Chương 4} là phần thực nghiệm: hiểu dữ liệu, phát hiện và xử lý các vấn đề chất lượng dữ liệu, xây dựng Pipeline tiền xử lý, huấn luyện -- tinh chỉnh -- đánh giá các mô hình dự báo Glucose, so sánh với hai mục tiêu Creatinine, ALT và với bộ dữ liệu đối chứng công khai \texttt{load\_diabetes}.
+\end{itemize}
+
+Một phát hiện quan trọng của nhóm là phần lớn các cột xét nghiệm trong bộ dữ liệu chứa \textbf{giá trị điền sẵn} (một hằng số lặp lại hàng nghìn lần) chứ không phải số đo thật. Phát hiện và xử lý đúng các giá trị này là trọng tâm của Chương 4 và là minh chứng cho nhận định quen thuộc của môn học: chất lượng dữ liệu quyết định chất lượng mô hình.
+
+Kết quả thực nghiệm chỉ phản ánh bộ dữ liệu này và không mang ý nghĩa khẳng định giá trị lâm sàng.
+
+\vspace{0.2cm}
+\begin{flushright}
+\textit{Hà Nội, tháng 11/2026}\\
+\textbf{Nhóm 3 -- Học viên thực hiện}
+\end{flushright}

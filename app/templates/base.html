@@ -1,0 +1,66 @@
+{% from "_icons.html" import icon %}<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dự báo xét nghiệm{% endblock %} · {{ team.group }}</title>
+  <meta name="description" content="Ứng dụng dự báo chỉ số xét nghiệm bằng mô hình hồi quy — {{ team.group }}, học phần {{ team.course }}.">
+  <link rel="icon" href="{{ url_for('static', filename='img/logo.svg') }}" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <script>
+    /* Áp dụng giao diện sáng/tối đã lưu trước khi vẽ trang để tránh nháy màu */
+    (function () {
+      try { var t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua thanh điều hướng</a>
+  <header class="topbar">
+    <div class="topbar__inner container">
+      <a class="brand" href="{{ url_for('predict_page') }}" aria-label="Trang chủ — Dự báo xét nghiệm">
+        <img src="{{ url_for('static', filename='img/logo.svg') }}" width="36" height="36" alt="">
+        <span class="brand__text">
+          <span class="brand__name">Dự báo Xét nghiệm</span>
+          <span class="brand__sub">{{ team.group }} · {{ team.course }}</span>
+        </span>
+      </a>
+      <nav class="nav" aria-label="Điều hướng chính">
+        <a class="nav__link {% if active == 'predict_page' %}is-active{% endif %}" href="{{ url_for('predict_page') }}" {% if active == 'predict_page' %}aria-current="page"{% endif %}>{{ icon("activity", 18) }}<span>Dự báo</span></a>
+        <a class="nav__link {% if active == 'data_page' %}is-active{% endif %}" href="{{ url_for('data_page') }}" {% if active == 'data_page' %}aria-current="page"{% endif %}>{{ icon("database", 18) }}<span>Dữ liệu</span></a>
+        <a class="nav__link {% if active == 'models_page' %}is-active{% endif %}" href="{{ url_for('models_page') }}" {% if active == 'models_page' %}aria-current="page"{% endif %}>{{ icon("chart", 18) }}<span>Mô hình</span></a>
+        <a class="nav__link {% if active == 'about_page' %}is-active{% endif %}" href="{{ url_for('about_page') }}" {% if active == 'about_page' %}aria-current="page"{% endif %}>{{ icon("info", 18) }}<span>Đề tài</span></a>
+      </nav>
+      <button class="icon-btn" id="themeToggle" type="button" aria-label="Chuyển giao diện sáng / tối">
+        <span class="theme-icon theme-icon--moon">{{ icon("moon", 20) }}</span>
+        <span class="theme-icon theme-icon--sun">{{ icon("sun", 20) }}</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main" class="container main" tabindex="-1">
+    {% if startup_error and active != 'about_page' %}
+    <div class="alert alert--bad" role="alert">
+      {{ icon("alert", 20) }}
+      <div><strong>Mô hình chưa sẵn sàng.</strong> {{ startup_error }}</div>
+    </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <p><strong>{{ team.group }}</strong> · {{ team.class }} · Học phần {{ team.course }} · GVHD {{ team.lecturer }}</p>
+      <p class="footer__note">Công cụ tham khảo phục vụ học tập — không thay thế chẩn đoán của bác sĩ. Kết quả chỉ phản ánh bộ dữ liệu CSDL_TieuDuong; các yếu tố quan trọng chỉ mang nghĩa liên quan, không phải nguyên nhân.</p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

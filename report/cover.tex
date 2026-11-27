@@ -1,0 +1,48 @@
+% ===================== cover.tex =====================
+% Bìa giống hệt báo cáo Mạng máy tính nâng cao: khung viền đôi, logo, khối thông tin căn trái theo cột
+\begin{titlepage}
+\begin{tikzpicture}[remember picture,overlay]
+  \draw[line width=2.2pt]
+    ($(current page.north west)+(2.2cm,-1.7cm)$) rectangle ($(current page.south east)+(-1.5cm,1.7cm)$);
+  \draw[line width=0.6pt]
+    ($(current page.north west)+(2.35cm,-1.85cm)$) rectangle ($(current page.south east)+(-1.65cm,1.85cm)$);
+\end{tikzpicture}
+\centering
+\setstretch{1.1}
+\vspace*{0.15cm}
+{\large\bfseries BỘ GIÁO DỤC VÀ ĐÀO TẠO\par}
+\vspace{6pt}
+{\large\bfseries TRƯỜNG ĐẠI HỌC KINH DOANH VÀ CÔNG NGHỆ HÀ NỘI\par}
+\vspace{12pt}
+{\large\bfseries VIỆN SAU ĐẠI HỌC\par}
+\vspace{12pt}
+\includegraphics[width=4.2cm]{figures/logo.png}\par
+\vspace{26pt}
+{\Large\bfseries HỌC PHẦN\par}
+\vspace{4pt}
+{\Large\bfseries KHAI PHÁ DỮ LIỆU\par}
+\vspace{18pt}
+{\fontsize{22}{28}\selectfont\bfseries BÁO CÁO BÀI TẬP LỚN\par}
+\vspace{12pt}
+\begin{minipage}{0.88\textwidth}\centering
+{\bfseries Đề tài: \textit{“Nghiên cứu mô hình hồi quy (Linear Regression, Random Forest Regression) trong dự báo y tế và ứng dụng dự báo chỉ số xét nghiệm trên dữ liệu bệnh nhân tiểu đường”}\par}
+\end{minipage}
+\vspace{26pt}
+
+\begin{flushleft}
+\hspace*{0.6cm}%
+\begin{tabular}{@{}p{4.6cm}l@{}}
+Nhóm thực hiện: & \textbf{Nhóm 3}\\[2pt]
+Họ và tên học viên: & \textbf{Thạch Minh Quân}\\[2pt]
+ & \textbf{Nguyễn Thị Tình}\\[2pt]
+ & \textbf{Hà Đức Trung}\\[2pt]
+ & \textbf{Đỗ Thị Yên}\\[2pt]
+ & \textbf{Nguyễn Vạn Phúc}\\[2pt]
+Lớp: & \textbf{Công nghệ thông tin 20.2}\\[2pt]
+Giảng viên hướng dẫn: & \textbf{TS. Bùi Ngọc Thăng}\\
+\end{tabular}
+\end{flushleft}
+
+\vfill
+{\large\bfseries Hà Nội, tháng 11/2026\par}
+\end{titlepage}

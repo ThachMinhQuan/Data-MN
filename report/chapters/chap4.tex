@@ -1,0 +1,553 @@
+% ===================== Chương 4 =====================
+\chapter{THỰC NGHIỆM: DỰ BÁO CHỈ SỐ XÉT NGHIỆM TRÊN DỮ LIỆU BỆNH NHÂN TIỂU ĐƯỜNG}
+\label{chap:4}
+
+Chương này áp dụng quy trình CRISP-DM (Mục~\ref{sec:1.3}) lên bộ dữ liệu \texttt{CSDL\_TieuDuong.csv}. Các bước được trình bày theo đúng thứ tự sáu pha: hiểu nghiệp vụ, hiểu dữ liệu, chuẩn bị dữ liệu, mô hình hóa, đánh giá và đề xuất triển khai.
+
+\section{Hiểu nghiệp vụ và định nghĩa bài toán}
+\label{sec:4.1}
+
+Sản phẩm trước đây của nhóm phân loại bệnh nhân thành ``có'' hoặc ``không'' nguy cơ tiểu đường. Trong đề tài này, nhóm đặt câu hỏi định lượng: \textit{từ tuổi, giới tính và các xét nghiệm sinh hóa khác, có thể ước lượng mức đường huyết lúc đói (Glucose) của bệnh nhân đến mức nào?} Glucose được chọn làm biến đích chính vì đây là chỉ số trung tâm trong chẩn đoán đái tháo đường và nối trực tiếp với sản phẩm cũ thông qua ngưỡng 7,0 mmol/L. Để hiểu khi nào hồi quy dự báo tốt hay kém, nhóm lặp lại toàn bộ quy trình cho hai biến đích so sánh: Creatinine (chức năng thận -- liên quan biến chứng thận của tiểu đường) và ALT (men gan). Định nghĩa bài toán được chốt tại Bảng~\ref{tab:4.1.1}.
+
+\begin{table}[H]
+\caption{Định nghĩa bài toán hồi quy của đề tài}
+\label{tab:4.1.1}
+\centering
+\begin{tabularx}{\linewidth}{|L{3.6cm}|Y|}
+\hline
+\thead{Mục} & \thead{Nội dung}\\ \hline
+Người dùng dự kiến & Bác sĩ, nhân viên sàng lọc tại cơ sở y tế\\ \hline
+Biến đích chính & Glucose lúc đói (mmol/L), giá trị liên tục\\ \hline
+Biến đích so sánh & Creatinine (µmol/L), ALT (U/L)\\ \hline
+Đầu vào & Tuổi, giới tính và các xét nghiệm còn lại; \textbf{không} dùng nhãn \texttt{NguyCoTieuDuong} (tránh rò rỉ, Mục~\ref{sec:4.2.5})\\ \hline
+Dòng dữ liệu được dùng & Chỉ các bệnh nhân có giá trị biến đích \textbf{đo thật} (không thiếu, không phải giá trị điền sẵn)\\ \hline
+Tiêu chí chọn mô hình & RMSE trung bình kiểm định chéo 5 lần trên tập huấn luyện\\ \hline
+Tiêu chí thành công & Tốt hơn rõ rệt mô hình Dummy (luôn dự đoán trung bình) trên tập test; báo cáo đủ MAE, RMSE, R², MAPE\\ \hline
+Giới hạn & Công cụ tham khảo, không thay chẩn đoán; kết quả chỉ đúng với bộ dữ liệu này; yếu tố quan trọng chỉ mang nghĩa \textit{liên quan}\\ \hline
+\end{tabularx}
+\end{table}
+
+\section{Hiểu dữ liệu}
+\label{sec:4.2}
+
+\subsection{Mô tả bộ dữ liệu}
+\label{sec:4.2.1}
+
+Bộ dữ liệu gồm \NRows{} dòng (mỗi dòng một bệnh nhân) và \NCols{} cột, mã hóa UTF-8 có BOM, không có dòng trùng lặp. Từ điển dữ liệu tại Bảng~\ref{tab:4.2.1} mô tả ý nghĩa, đơn vị và kiểu thuộc tính theo phân loại ở Mục~\ref{sec:2.1}. Ban đầu, tệp chỉ có \NRawMissing{} ô trống -- nhìn qua tưởng như dữ liệu gần như đầy đủ. Nhãn phân loại có \LabelPos{} bệnh nhân ``có nguy cơ'' (\LabelPosPct) và \LabelNeg{} bệnh nhân ``không nguy cơ''.
+
+\begin{table}[H]
+\caption{Từ điển dữ liệu của tệp CSDL\_TieuDuong.csv}
+\label{tab:4.2.1}
+\centering
+\input{tables/data_dictionary}
+\end{table}
+
+\subsection{Thống kê mô tả ban đầu}
+\label{sec:4.2.2}
+
+Bảng~\ref{tab:4.2.2} trình bày thống kê mô tả và tóm tắt năm số của các cột số trên dữ liệu gốc. Ngay ở bước này đã xuất hiện ba dấu hiệu bất thường:
+\begin{itemize}
+  \item \textbf{Giá trị cực đại phi lý}: HbA1C đạt 8.025\%, Glucose 750 mmol/L, Cholesterol 55 mmol/L -- vượt xa giới hạn sinh lý, là lỗi nhập liệu thiếu dấu thập phân. Chỉ một giá trị HbA1C sai đã kéo trung bình cả cột lên 9,73\% và độ lệch chuẩn lên 116,88, minh họa đúng nhận xét ``trung bình nhạy với ngoại lai'' ở Mục~\ref{sec:2.2.1}.
+  \item \textbf{$Q_1 = $ trung vị $= Q_3$}: với HbA1C, Cholesterol, HDL, LDL, Triglycerid và AcidUric, ba tứ phân vị trùng nhau, tức hơn một nửa số dòng mang \textit{cùng một giá trị}. Với các đại lượng đo liên tục, điều này gần như không thể xảy ra tự nhiên.
+  \item \textbf{Độ phân tán rất nhỏ bất thường}: độ lệch chuẩn của LDL chỉ 0,06 mmol/L, của HDL 0,13 mmol/L -- quá hẹp so với biến thiên sinh học giữa các bệnh nhân.
+\end{itemize}
+
+\begin{table}[H]
+\caption{Thống kê mô tả các cột số trên dữ liệu gốc}
+\label{tab:4.2.2}
+\centering
+\input{tables/describe_raw}
+\end{table}
+
+\subsection{Phát hiện giá trị điền sẵn (giá trị gai)}
+\label{sec:4.2.3}
+
+Dấu hiệu thứ hai và thứ ba gợi ý rằng dữ liệu đã bị \textbf{điền sẵn bằng hằng số} trước khi đến tay nhóm. Để kiểm chứng một cách khách quan thay vì phán đoán bằng mắt, nhóm xây dựng quy tắc phát hiện \textbf{giá trị gai} (spike) dựa trên tần suất: với mỗi cột, so sánh số lần xuất hiện của mode với số lần xuất hiện của giá trị phổ biến thứ hai; nếu
+\begin{equation}
+\frac{\text{tần suất(mode)}}{\text{tần suất(giá trị thứ hai)}} \geq \PhRatio
+\label{eq:4.1}
+\end{equation}
+thì mode được coi là giá trị điền sẵn. Với một đại lượng đo liên tục, các giá trị lân cận nhau thường có tần suất tương đương; một giá trị đơn lẻ có tần suất gấp nhiều lần là dấu hiệu của thao tác điền thay cho ô trống (thường là điền trung vị hoặc một giá trị ``bình thường''). Kết quả tại Bảng~\ref{tab:4.2.3} cho thấy \textbf{\NPlaceholderCols{} trên 11 cột xét nghiệm} có giá trị gai, chỉ cột Tuổi là không. Ví dụ, giá trị Glucose 5,6 mmol/L xuất hiện \PhGluCount{} lần trong khi giá trị phổ biến thứ hai chỉ \PhGluSecond{} lần; Ure 5,3 mmol/L xuất hiện \PhUreCount{} lần so với \PhUreSecond{} lần.
+
+\begin{table}[H]
+\caption{Kết quả phát hiện giá trị gai theo quy tắc tần suất (sắp theo tỉ lệ dòng)}
+\label{tab:4.2.3}
+\centering
+\input{tables/placeholders}
+\end{table}
+
+Hình~\ref{fig:4.2.1} trực quan hóa hiện tượng này: ở mỗi cột, một cột tần suất màu cam vượt hẳn phân bố tự nhiên (màu xanh) của các giá trị đo thật. Với HbA1C, phân bố thật gần như không nhìn thấy vì giá trị 8,025 chiếm tới \PhHbaShare{} số dòng.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/spike_histograms.pdf}
+\caption{Histogram sáu cột xét nghiệm: giá trị gai (màu cam) so với các giá trị khác}
+\label{fig:4.2.1}
+\end{figure}
+
+Hai bằng chứng củng cố thêm nhận định đây là giá trị điền sẵn chứ không phải số đo thật: (1) toàn bộ \PhGluCount{} bệnh nhân có Glucose $= 5{,}6$ đều mang nhãn ``không nguy cơ'' -- đúng như khi người nhập liệu điền một giá trị ``bình thường'' cho ô trống; (2) giá trị gai của Creatinine là 85,2 -- một số lẻ một chữ số thập phân, trong khi các giá trị lân cận như 66 hay 81 chỉ xuất hiện khoảng 15--19 lần. Coi các giá trị gai là \textbf{thiếu}, tổng số ô thiếu tăng từ \NRawMissing{} lên hơn \NPlaceholderCells{} ô. Hình~\ref{fig:4.2.2} cho thấy tỉ lệ số đo thật của từng cột: chỉ năm cột Tuổi, ALT, AST, Creatinine, Glucose có trên 80\% số đo thật; LDL chỉ còn \MeasuredLdl{} giá trị, HbA1C còn \MeasuredHba{} giá trị.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/missing_placeholder.pdf}
+\caption{Tỉ lệ số đo thật, giá trị gai và ô trống gốc của từng cột}
+\label{fig:4.2.2}
+\end{figure}
+
+Phát hiện này thay đổi căn bản cách nhìn dữ liệu: bộ dữ liệu không phải ``gần như đầy đủ'' mà là \textbf{thiếu rất nhiều}, và kiểu thiếu này \textit{có thông tin} -- bệnh nhân có xét nghiệm HbA1C thật là những người được bác sĩ chỉ định xét nghiệm chuyên sâu. Phần mềm phân loại trước đây của nhóm coi các hằng số này là số đo thật; Mục~\ref{sec:4.4.3} sẽ định lượng ảnh hưởng của lựa chọn đó.
+
+\subsection{Phân bố và ngoại lai của các số đo thật}
+\label{sec:4.2.4}
+
+Sau khi sửa lỗi nhập liệu và loại các giá trị gai, thống kê mô tả của các số đo thật được trình bày tại Bảng~\ref{tab:4.2.4}; boxplot (thang log) tại Hình~\ref{fig:4.2.3}. Các chỉ số xét nghiệm đều \textbf{lệch phải} mạnh (độ lệch dương lớn), đặc biệt Creatinine, AST, ALT, Triglycerid: phần lớn bệnh nhân có giá trị bình thường nhưng một số ít có giá trị rất cao. Số ngoại lai theo quy tắc $1{,}5\,\text{IQR}$ khá lớn (hàng trăm điểm ở Glucose, AST, ALT); tuy nhiên những giá trị như Creatinine trên 1.000 µmol/L hay ALT trên 500 U/L hoàn toàn có thể gặp ở bệnh nhân suy thận, viêm gan cấp. Vì vậy nhóm \textbf{không xóa} các ngoại lai này mà giảm ảnh hưởng bằng kẹp phân vị và biến đổi log bên trong Pipeline (Mục~\ref{sec:4.3.5}). Cột Tuổi có \NChildren{} bệnh nhân dưới 18 tuổi -- hợp lý với đái tháo đường típ 1 ở trẻ em -- nên cũng được giữ lại.
+
+\begin{table}[H]
+\caption{Thống kê mô tả các số đo thật sau khi làm sạch}
+\label{tab:4.2.4}
+\centering
+\input{tables/describe_clean}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/boxplots.pdf}
+\caption{Boxplot các số đo thật (trục tung thang log, trừ Tuổi); NL: số ngoại lai theo quy tắc 1,5 IQR}
+\label{fig:4.2.3}
+\end{figure}
+
+\subsection{Quan hệ giữa các thuộc tính và nguy cơ rò rỉ}
+\label{sec:4.2.5}
+
+Hệ số tương quan Pearson và Spearman giữa các cặp số đo thật được biểu diễn tại Hình~\ref{fig:4.2.4} (LDL bị loại vì chỉ có \MeasuredLdl{} số đo, không đủ tin cậy). Một số nhận xét:
+\begin{itemize}
+  \item \textbf{AST -- ALT} tương quan mạnh (hai men gan thường tăng cùng nhau) -- dự báo ALT sẽ dựa chủ yếu vào AST.
+  \item \textbf{Creatinine -- Ure} tương quan trung bình (cùng phản ánh chức năng thận); Creatinine cũng tương quan với tuổi.
+  \item \textbf{Glucose -- HbA1C} tương quan rõ (cả hai cùng phản ánh đường huyết), nhưng trên rất ít cặp số đo; Glucose tương quan yếu với hầu hết các chỉ số còn lại. Đây là dấu hiệu sớm cho thấy Glucose sẽ \textbf{khó dự báo} từ các xét nghiệm khác.
+  \item Hệ số Pearson và Spearman của cùng một cặp có thể khác nhau đáng kể do phân bố lệch và ngoại lai (Mục~\ref{sec:2.3.1}), vì vậy nhóm xem xét cả hai trước khi kết luận về độ mạnh của quan hệ.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/correlation_heatmaps.pdf}
+\caption{Ma trận tương quan Pearson và Spearman của các số đo thật (chỉ ghi số khi $|r| \geq 0{,}2$)}
+\label{fig:4.2.4}
+\end{figure}
+
+Với thuộc tính phân loại, nhóm kiểm định chi-square giữa giới tính và nhãn nguy cơ (Bảng~\ref{tab:4.2.5}). Thống kê $\chi^2 = \ChiSq$ lớn hơn nhiều giá trị tới hạn $\ChiCrit$ (1 bậc tự do, $\alpha = 0{,}05$), $p \ChiP$, nên bác bỏ giả thuyết độc lập: trong bộ dữ liệu này, tỉ lệ có nguy cơ ở nữ cao hơn ở nam. Đây là quan hệ \textit{thống kê} trong mẫu, không phải kết luận y học.
+
+\begin{table}[H]
+\caption{Bảng tiếp liên giới tính -- nhãn nguy cơ dùng cho kiểm định chi-square}
+\label{tab:4.2.5}
+\centering
+\input{tables/chi2_gender}
+\end{table}
+
+Phát hiện quan trọng nhất của bước này là quan hệ giữa \textbf{nhãn nguy cơ và Glucose} (Hình~\ref{fig:4.2.5}). Trên \RuleN{} bệnh nhân có Glucose đo thật, quy tắc ``Glucose $\geq 7{,}0$ mmol/L'' khớp với nhãn ở \RuleAgree{} số dòng: không có bệnh nhân nào có Glucose $\geq 7{,}0$ mà mang nhãn ``không nguy cơ'', và chỉ \RuleFN{} bệnh nhân mang nhãn ``có nguy cơ'' dù Glucose dưới ngưỡng. Nói cách khác, \textbf{nhãn gần như được gán theo ngưỡng Glucose}. Hệ quả: nếu dùng nhãn làm đầu vào để dự báo Glucose thì mô hình sẽ ``học lại quy tắc'' và cho kết quả đẹp giả tạo -- đúng dạng rò rỉ qua đặc trưng ở Mục~\ref{sec:2.9}. Vì vậy nhãn \texttt{NguyCoTieuDuong} bị loại khỏi đầu vào.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/glucose_by_label.pdf}
+\caption{Phân bố Glucose theo nhãn nguy cơ: nhãn gần như trùng với ngưỡng 7,0 mmol/L}
+\label{fig:4.2.5}
+\end{figure}
+
+\section{Chuẩn bị dữ liệu}
+\label{sec:4.3}
+
+Quy trình chuẩn bị dữ liệu gồm hai nhóm bước (Hình~\ref{fig:4.3.1}). Nhóm thứ nhất là các \textbf{quy tắc theo từng dòng} -- đồng bộ giá trị, sửa lỗi dấu thập phân, coi giá trị gai là thiếu -- không học tham số từ dữ liệu khác nên được làm trước khi chia tập mà không gây rò rỉ. Nhóm thứ hai là các bước \textbf{có học tham số} (phân vị, trung vị, trung bình -- độ lệch chuẩn), được đặt trong Pipeline và chỉ học trên tập huấn luyện.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,
+  st/.style={draw,rounded corners=2pt,fill=blue!6,minimum width=2.25cm,minimum height=1.0cm,align=center},
+  pp/.style={draw,rounded corners=2pt,fill=orange!12,minimum width=2.25cm,minimum height=1.0cm,align=center},
+  ar/.style={-{Stealth[length=2mm]},thick}]
+  \node[draw,cylinder,shape border rotate=90,aspect=0.2,fill=gray!12,minimum width=1.5cm,minimum height=1cm,align=center,font=\scriptsize] (raw) at (0,0) {CSV gốc\\\NRows{} dòng};
+  \node[st] (h) at (2.55,0) {Đồng bộ\\giới tính, nhãn};
+  \node[st] (d) at (5.05,0) {Sửa lỗi\\dấu thập phân};
+  \node[st] (p) at (7.55,0) {Giá trị gai\\$\rightarrow$ thiếu};
+  \node[st] (t) at (10.05,0) {Lọc dòng có\\đích đo thật};
+  \node[st] (s) at (12.6,0) {Chia\\70/15/15};
+  \draw[ar] (raw) -- (h); \draw[ar] (h) -- (d); \draw[ar] (d) -- (p); \draw[ar] (p) -- (t); \draw[ar] (t) -- (s);
+  \node[pp] (w) at (3.8,-2.2) {Kẹp phân vị\\0,5\% -- 99,5\%};
+  \node[pp] (l) at (6.3,-2.2) {log(1+x)};
+  \node[pp] (i) at (8.8,-2.2) {Trung vị\\+ cờ thiếu};
+  \node[pp] (z) at (11.3,-2.2) {Z-score\\(mô hình cần)};
+  \node[draw,rounded corners=2pt,fill=green!12,minimum width=1.8cm,minimum height=1.0cm,align=center] (m) at (13.6,-2.2) {Mô hình};
+  \draw[ar] (s.south) |- ++(0,-0.55) -| (w.north);
+  \draw[ar] (w) -- (l); \draw[ar] (l) -- (i); \draw[ar] (i) -- (z); \draw[ar] (z) -- (m);
+  \node[font=\scriptsize,anchor=west] at (-0.6,-1.05) {Quy tắc theo từng dòng (trước khi chia)};
+  \node[font=\scriptsize,anchor=west] at (-0.6,-3.3) {Pipeline: chỉ \texttt{fit} trên train / từng fold CV};
+\end{tikzpicture}
+\caption{Quy trình chuẩn bị dữ liệu của nhóm}
+\label{fig:4.3.1}
+\end{figure}
+
+\subsection{Đồng bộ giá trị không nhất quán}
+\label{sec:4.3.1}
+
+Cột giới tính dùng lẫn tiếng Việt và tiếng Anh; cột nhãn dùng lẫn \texttt{TRUE}/\texttt{FALSE}, \texttt{1}/\texttt{0} và chữ tiếng Việt. Nhóm xây dựng bảng ánh xạ (chuẩn hóa chữ thường rồi tra cứu) đưa về một dạng duy nhất; các giá trị trống được giữ là thiếu để Pipeline xử lý sau. Kết quả đồng bộ được trình bày tại Bảng~\ref{tab:4.3.1}.
+
+\begin{table}[H]
+\caption{Kết quả đồng bộ giá trị phân loại}
+\label{tab:4.3.1}
+\centering
+\input{tables/harmonize}
+\end{table}
+
+\subsection{Sửa lỗi nhập liệu bằng tri thức miền}
+\label{sec:4.3.2}
+
+Nhóm đặt ngưỡng sinh lý tối đa cho ba chỉ số: Glucose 50 mmol/L, HbA1C 20\%, Cholesterol 20 mmol/L. Giá trị vượt ngưỡng được coi là lỗi dịch dấu thập phân và được chia 10 liên tiếp cho tới khi nằm trong miền hợp lý (Đoạn mã~\ref{lst:4.1}). Có \NDecimalFixes{} ô được sửa (Bảng~\ref{tab:4.3.2}). Các cột còn lại (Creatinine, Ure, AST, ALT, Triglycerid) có giá trị cực đại cao nhưng vẫn có thể gặp trên lâm sàng, nên không áp dụng quy tắc này. Đáng chú ý, ô HbA1C $= 8025$ sau khi sửa trở thành 8,025 -- chính là giá trị gai của cột -- và tiếp tục được coi là thiếu ở bước sau.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[caption={Sửa lỗi dịch dấu thập phân theo ngưỡng sinh lý},label={lst:4.1}]
+PLAUSIBLE_MAX = {"Glucose": 50.0, "HbA1C": 20.0, "Cholesterol": 20.0}
+
+def fix_decimal_errors(df):
+    df = df.copy()
+    for col, upper in PLAUSIBLE_MAX.items():
+        for idx in df.index[df[col] > upper]:
+            new = float(df.at[idx, col])
+            while new > upper:          # chia 10 cho tới khi hợp lý
+                new = new / 10.0
+            df.at[idx, col] = round(new, 4)
+    return df
+\end{lstlisting}
+\end{minipage}
+
+\begin{table}[H]
+\caption{Các ô được sửa lỗi dịch dấu thập phân}
+\label{tab:4.3.2}
+\centering
+\input{tables/decimal_fixes}
+\end{table}
+
+\subsection{Xử lý giá trị gai và giá trị thiếu}
+\label{sec:4.3.3}
+
+Các giá trị gai phát hiện ở Mục~\ref{sec:4.2.3} được thay bằng giá trị thiếu (Đoạn mã~\ref{lst:4.2}). Tổng hợp số ô thiếu trước và sau bước này được trình bày tại Bảng~\ref{tab:4.3.3}. Đối với cột đầu vào, nhóm loại các cột thiếu trên \DropRatio{} trong tập huấn luyện -- thực tế chỉ có LDL bị loại (chỉ còn \MeasuredLdl{} số đo). Các cột còn lại được giữ và điền trung vị kèm \textbf{cờ thiếu} trong Pipeline. Lựa chọn ngưỡng \DropRatio{} thay vì ngưỡng \AggrRatio{} quen thuộc không phải ngẫu nhiên: thí nghiệm ở Mục~\ref{sec:4.4.3} cho thấy ngưỡng \AggrRatio{} sẽ loại cả HbA1C -- thuộc tính liên quan mạnh nhất tới Glucose -- và làm mô hình kém đi rõ rệt.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[caption={Phát hiện giá trị gai và thay bằng giá trị thiếu},label={lst:4.2}]
+def detect_placeholders(df, cols, ratio=2.5):
+    rows = []
+    for col in cols:
+        vc = df[col].value_counts()          # tần suất giảm dần
+        first, second = vc.iloc[0], vc.iloc[1]
+        rows.append({"column": col, "value": vc.index[0],
+                     "is_placeholder": first >= ratio * second})
+    return pd.DataFrame(rows)
+
+def mask_placeholders(df, placeholders):
+    df = df.copy()
+    for _, r in placeholders[placeholders.is_placeholder].iterrows():
+        df.loc[np.isclose(df[r.column], r.value), r.column] = np.nan
+    return df
+\end{lstlisting}
+\end{minipage}
+
+\begin{table}[H]
+\caption{Số ô thiếu trước và sau khi coi giá trị gai là thiếu}
+\label{tab:4.3.3}
+\centering
+\input{tables/missing_summary}
+\end{table}
+
+\subsection{Lọc dòng và chia tập dữ liệu}
+\label{sec:4.3.4}
+
+Với mỗi biến đích, chỉ giữ các bệnh nhân có giá trị biến đích đo thật -- không thể dạy mô hình dự đoán một hằng số được điền sẵn. Với Glucose còn \GluRows{} dòng. Dữ liệu được chia thành tập huấn luyện, kiểm chứng và kiểm tra theo tỉ lệ 70/15/15, \textbf{phân tầng theo 5 nhóm phân vị của biến đích} (Mục~\ref{sec:2.8}) để ba tập có phân bố Glucose tương đồng. Kích thước các tập của từng bài toán được trình bày tại Bảng~\ref{tab:4.3.4}.
+
+\begin{table}[H]
+\caption{Kích thước các tập dữ liệu của từng bài toán}
+\label{tab:4.3.4}
+\centering
+\input{tables/splits}
+\end{table}
+
+\subsection{Pipeline biến đổi và chuẩn hóa}
+\label{sec:4.3.5}
+
+Các bước có học tham số được gói trong một \texttt{ColumnTransformer} của scikit-learn (Đoạn mã~\ref{lst:4.3}): với cột số -- kẹp phân vị 0,5\%--99,5\%, biến đổi $\log(1+x)$, điền trung vị kèm cờ thiếu, chuẩn hóa z-score (chỉ cho các mô hình cần, Mục~\ref{sec:2.6.2}); với cột giới tính -- điền mode và mã hóa nhị phân. Lớp \texttt{Winsorizer} do nhóm tự viết học các phân vị trong \texttt{fit} và áp dụng trong \texttt{transform}, nhờ đó tương thích với kiểm định chéo.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[caption={Xây dựng Pipeline tiền xử lý},label={lst:4.3}]
+def build_preprocessor(numeric, scale=True):
+    num_steps = [("winsor", Winsorizer(low=0.005, high=0.995)),
+                 ("log", Log1p()),
+                 ("impute", SimpleImputer(strategy="median",
+                                          add_indicator=True))]
+    if scale:                            # Linear, Ridge, KNN
+        num_steps.append(("scale", StandardScaler()))
+    cat_steps = [("impute", SimpleImputer(strategy="most_frequent")),
+                 ("onehot", OneHotEncoder(drop="if_binary"))]
+    return ColumnTransformer([("num", Pipeline(num_steps), numeric),
+                              ("cat", Pipeline(cat_steps), ["GioiTinh"])])
+\end{lstlisting}
+\end{minipage}
+
+Hình~\ref{fig:4.3.2} cho thấy tác dụng của biến đổi log lên ba biến đích: độ lệch của Creatinine và ALT giảm mạnh, phân bố gần đối xứng hơn. Liệu có nên lấy log \textit{biến đích} hay không được để kiểm định chéo quyết định như một siêu tham số (Mục~\ref{sec:4.4.1}), vì log biến đích tối ưu sai số tương đối chứ không trực tiếp tối ưu RMSE trên thang gốc.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/target_distributions.pdf}
+\caption{Phân bố ba biến đích trước (hàng trên) và sau (hàng dưới) biến đổi log}
+\label{fig:4.3.2}
+\end{figure}
+
+Hình~\ref{fig:4.3.3} minh họa ba cách chuẩn hóa trên cặp thuộc tính (Tuổi, Creatinine): dữ liệu gốc bị trục Creatinine chi phối do thang đo lớn hơn hàng chục lần; min-max và z-score đưa hai trục về cùng tầm, giữ nguyên hình dạng đám điểm. Nhóm dùng z-score vì ít nhạy với ngoại lai hơn min-max.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/scaling_comparison.pdf}
+\caption{So sánh dữ liệu gốc, chuẩn hóa min-max và chuẩn hóa z-score}
+\label{fig:4.3.3}
+\end{figure}
+
+Để có cái nhìn tổng thể về dữ liệu sau tiền xử lý, nhóm chiếu \PcaInputs{} cột đầu ra của Pipeline (gồm cả cờ thiếu) lên hai thành phần chính (Hình~\ref{fig:4.3.4}). Hai thành phần đầu chỉ giải thích \PcaOne{} và \PcaTwo{} phương sai, và hai nhóm nhãn chồng lấn nhiều: các thuộc tính không phải Glucose chứa ít thông tin phân tách. Cụm điểm dày ở bên phải tương ứng với nhóm bệnh nhân chỉ có ít xét nghiệm (nhiều cờ thiếu), cụm trải dài bên trái là các bệnh nhân có đủ xét nghiệm chuyên sâu.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{figures/pca_scatter.pdf}
+\caption{Chiếu dữ liệu huấn luyện (bài toán Glucose) lên hai thành phần chính, tô màu theo nhãn}
+\label{fig:4.3.4}
+\end{figure}
+
+\section{Mô hình hóa}
+\label{sec:4.4}
+
+\subsection{Thiết kế thí nghiệm và tinh chỉnh siêu tham số}
+\label{sec:4.4.1}
+
+Sáu mô hình được huấn luyện cho mỗi biến đích: Dummy (luôn dự đoán trung bình -- mốc tham chiếu), Linear Regression, Ridge, KNN, cây CART và Random Forest. Mỗi mô hình là một Pipeline gồm phần tiền xử lý ở Mục~\ref{sec:4.3.5} và bộ hồi quy bọc trong \texttt{TransformedTargetRegressor} để có thể lấy log biến đích. Siêu tham số được chọn bằng \texttt{GridSearchCV} với kiểm định chéo 5 lần trên tập huấn luyện, tiêu chí RMSE (Đoạn mã~\ref{lst:4.4}); mỗi lưới được nhân đôi với lựa chọn \textit{có / không log biến đích}. Không gian tìm kiếm và tham số tốt nhất cho bài toán Glucose được trình bày tại Bảng~\ref{tab:4.4.1}.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[caption={Tinh chỉnh siêu tham số bằng kiểm định chéo 5 lần},label={lst:4.4}]
+def search_space(name):
+    grid = PARAM_GRIDS[name]           # lưới siêu tham số của mô hình
+    return [{**grid, "model__func": [np.log], "model__inverse_func": [np.exp]},
+            {**grid, "model__func": [None], "model__inverse_func": [None]}]
+
+cv = KFold(n_splits=5, shuffle=True, random_state=42)
+gs = GridSearchCV(make_pipeline(name, numeric), search_space(name), cv=cv,
+                  scoring={"rmse": "neg_root_mean_squared_error",
+                           "mae": "neg_mean_absolute_error", "r2": "r2"},
+                  refit="rmse", return_train_score=True, n_jobs=-1)
+gs.fit(X_train, y_train)              # chỉ dùng tập huấn luyện
+\end{lstlisting}
+\end{minipage}
+
+\begin{table}[H]
+\caption{Không gian tìm kiếm và siêu tham số tốt nhất (bài toán Glucose)}
+\label{tab:4.4.1}
+\centering
+\input{tables/hyperparams}
+\end{table}
+
+\subsection{Kết quả kiểm định chéo và trên tập kiểm chứng}
+\label{sec:4.4.2}
+
+Bảng~\ref{tab:4.4.2} tổng hợp kết quả của các mô hình tốt nhất (dấu $\star$: mô hình được chọn theo RMSE CV). Các nhận xét chính:
+\begin{itemize}
+  \item Mọi mô hình đều tốt hơn Dummy (R² CV $\approx 0$), nhưng mức cải thiện \textbf{khiêm tốn}: R² CV cao nhất chỉ khoảng \GluRfCvRtwo{}.
+  \item Random Forest (RMSE CV \GluRfCvRmse) chỉ nhỉnh hơn Linear Regression (\GluLrCvRmse) và Ridge rất ít, nhỏ hơn nhiều so với độ lệch chuẩn giữa các fold. Nói cách khác, \textbf{phần phi tuyến mà Random Forest khai thác thêm được là không đáng kể} trên bài toán này.
+  \item R² train của Random Forest (\GluRfTrainRtwo) cao hơn R² CV rõ rệt -- dấu hiệu quá khớp nhẹ, đã được kiểm soát bởi \texttt{min\_samples\_leaf} và \texttt{max\_depth}.
+  \item R² trên tập kiểm chứng thấp hơn R² CV ở hầu hết mô hình, cho thấy kết quả dao động đáng kể giữa các lần chia -- điển hình khi tín hiệu yếu.
+\end{itemize}
+
+\begin{table}[H]
+\caption{Kết quả kiểm định chéo (trên tập huấn luyện) và trên tập kiểm chứng -- bài toán Glucose}
+\label{tab:4.4.2}
+\centering
+\input{tables/cv_Glucose}
+\end{table}
+
+Ảnh hưởng của độ phức tạp mô hình được minh họa bằng đường cong theo độ sâu cây của Random Forest (Hình~\ref{fig:4.4.1}). Khi độ sâu tăng, RMSE trên fold huấn luyện giảm liên tục, còn RMSE kiểm định chéo giảm đến độ sâu khoảng \DepthBest{} (RMSE \DepthBestRmse) rồi đi ngang: với độ sâu 24, RMSE huấn luyện chỉ còn \DepthMaxTrain{} nhưng RMSE CV là \DepthMaxCv. Khoảng cách giữa hai đường chính là phần quá khớp; việc rừng không bị tệ đi rõ rệt khi cây sâu thêm phù hợp với phân tích phương sai ở Mục~\ref{sec:3.5.2}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{figures/rf_depth_curve.pdf}
+\caption{RMSE huấn luyện và kiểm định chéo theo độ sâu tối đa của cây trong Random Forest (dải màu: $\pm$ 1 độ lệch chuẩn giữa các fold)}
+\label{fig:4.4.1}
+\end{figure}
+
+Để minh họa cách cây hồi quy học từ dữ liệu thật, Hình~\ref{fig:4.4.2} vẽ một cây CART độ sâu 3 huấn luyện trên tập huấn luyện Glucose (mỗi nút ghi điều kiện chia, \texttt{squared\_error} là MSE tại nút, \texttt{samples} là số mẫu, \texttt{value} là Glucose trung bình dự đoán). Phép chia đầu tiên dùng HbA1C: một nhóm nhỏ bệnh nhân có HbA1C đo thật ở mức cao có Glucose trung bình cao gấp đôi phần còn lại. Nhánh còn lại tiếp tục chia theo Triglycerid và Tuổi -- đúng các thuộc tính sẽ xuất hiện trong phân tích độ quan trọng ở Mục~\ref{sec:4.5.2}. Cây cũng cho thấy hạn chế: phần lớn bệnh nhân rơi vào các lá có MSE vẫn còn lớn.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/regression_tree.pdf}
+\caption{Cây hồi quy CART độ sâu 3 cho Glucose (minh họa, huấn luyện trên tập huấn luyện)}
+\label{fig:4.4.2}
+\end{figure}
+
+\subsection{Thí nghiệm đánh giá các bước tiền xử lý}
+\label{sec:4.4.3}
+
+Để trả lời câu hỏi ``các bước tiền xử lý có thực sự giúp ích không?'', nhóm so sánh sáu phương án trên \textbf{cùng tập dòng} của tập huấn luyện Glucose, bằng kiểm định chéo 5 lần với Linear Regression và Random Forest (tham số cố định). Phương án V0 mô phỏng cách làm của phần mềm cũ: coi giá trị gai là số đo thật. Kết quả tại Bảng~\ref{tab:4.4.3} và Hình~\ref{fig:4.4.3}.
+
+\begin{table}[H]
+\caption{So sánh các phương án tiền xử lý (R² và RMSE kiểm định chéo, bài toán Glucose)}
+\label{tab:4.4.3}
+\centering
+\input{tables/ablation}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/ablation.pdf}
+\caption{R² kiểm định chéo theo phương án tiền xử lý (thanh lỗi: $\pm$ 1 độ lệch chuẩn giữa các fold)}
+\label{fig:4.4.3}
+\end{figure}
+
+Từ thí nghiệm rút ra ba bài học:
+\begin{enumerate}
+  \item \textbf{Chỉ coi giá trị gai là thiếu rồi điền trung vị (V1) gần như không thay đổi gì} so với V0 (R² LR: \AbALr{} $\rightarrow$ \AbBLr{}). Lý do: trung vị của số đo thật gần với hằng số đã điền, nên về mặt số học hai cách làm tương đương. Sự khác biệt nằm ở chỗ V1 \textit{biết} ô nào là thiếu.
+  \item \textbf{Cờ thiếu là bước mang lại cải thiện lớn nhất cho Linear Regression} (V2: R² \AbCLr{}). Cờ thiếu biến thông tin ``bệnh nhân có được chỉ định xét nghiệm hay không'' thành một thuộc tính tường minh -- đúng nhận định ``giá trị thiếu chưa chắc là lỗi'' trong bài giảng. Random Forest gần như không hưởng lợi (R² \AbBRf{} $\rightarrow$ \AbCRf{}) vì cây vốn có thể dùng một ngưỡng để tách riêng nhóm giá trị được điền.
+  \item \textbf{Loại cột theo ngưỡng thiếu \AggrRatio{} (V5) làm mô hình kém đi rõ rệt} (R² LR \AbFLr{}, RF \AbFRf{}), vì loại mất HbA1C. Dù chỉ có \MeasuredHba{} số đo thật, HbA1C là thuộc tính liên quan mạnh nhất tới Glucose. Đây là phản ví dụ cho quy tắc ``loại cột thiếu nhiều'' áp dụng máy móc.
+\end{enumerate}
+Kẹp phân vị và log đặc trưng (V3) không cải thiện thêm R² (chênh lệch nằm trong độ lệch chuẩn giữa các fold) nhưng được giữ lại để mô hình bền vững hơn với giá trị cực trị; log biến đích (V4) làm RMSE trên thang gốc kém đi một chút, phù hợp với việc kiểm định chéo đã chọn \textit{không} log biến đích cho Linear Regression và Random Forest (Bảng~\ref{tab:4.4.1}).
+
+\section{Đánh giá trên tập kiểm tra}
+\label{sec:4.5}
+
+\subsection{Độ chính xác dự báo Glucose}
+\label{sec:4.5.1}
+
+Sau khi đã chốt mô hình và siêu tham số, các mô hình được đánh giá \textbf{một lần duy nhất} trên tập kiểm tra gồm \GluTest{} bệnh nhân (Bảng~\ref{tab:4.5.1}). Random Forest -- mô hình được chọn theo CV -- đạt RMSE \GluRfTestRmse{} mmol/L, MAE \GluRfTestMae{} mmol/L và R² \GluRfTestRtwo{}, tốt nhất trong các mô hình theo RMSE và R², so với Dummy RMSE \GluDummyTestRmse{} và MAE \GluDummyTestMae{}. Linear Regression đạt R² \GluLrTestRtwo{}; cây CART có MAE nhỏ nhất nhưng RMSE lớn hơn. Random Forest vẫn dẫn đầu trên tập test như ở kiểm định chéo, còn thứ hạng của các mô hình khác thay đổi vì chênh lệch giữa chúng rất nhỏ; tuy nhiên mức R² thấp khẳng định \textbf{Glucose chỉ được giải thích một phần nhỏ} bởi các xét nghiệm còn lại.
+
+\begin{table}[H]
+\caption{Kết quả trên tập kiểm tra -- bài toán Glucose}
+\label{tab:4.5.1}
+\centering
+\input{tables/test_Glucose}
+\end{table}
+
+Biểu đồ dự đoán -- thực tế (Hình~\ref{fig:4.5.1}) cho thấy rõ bản chất của kết quả: các dự đoán co cụm trong khoảng 5--8 mmol/L, gần trung bình, trong khi giá trị thật trải tới trên 15 mmol/L. Mô hình nhận ra được \textit{xu hướng} (bệnh nhân có Glucose thật cao thường được dự đoán cao hơn một chút) nhưng không ước lượng được \textit{mức độ}. Đây là hiện tượng ``co về trung bình'' điển hình khi các thuộc tính chỉ mang tín hiệu yếu về biến đích: mô hình tối ưu RMSE sẽ chọn dự đoán thận trọng gần trung bình. Random Forest còn bị chặn bởi khoảng giá trị trong tập huấn luyện (không ngoại suy được, Bảng~\ref{tab:3.8.1}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/pred_vs_actual_glucose.pdf}
+\caption{Glucose dự đoán và thực tế trên tập kiểm tra (đường đứt: dự đoán hoàn hảo; đường chấm: ngưỡng 7,0 mmol/L)}
+\label{fig:4.5.1}
+\end{figure}
+
+Phân tích phần dư của Random Forest (Hình~\ref{fig:4.5.2}) củng cố nhận định trên: phần dư lệch phải mạnh, với đuôi dài các giá trị dương lớn. Các phần dư dương lớn tập trung ở vùng dự đoán 6--7 mmol/L: nhiều bệnh nhân có Glucose thật rất cao bị mô hình xếp vào mức gần bình thường vì các xét nghiệm khác của họ không mang tín hiệu khác biệt. Độ phân tán của phần dư không đồng đều giữa các vùng -- vi phạm giả thiết phương sai không đổi ở Mục~\ref{sec:3.1.1}. MAE nhỏ hơn RMSE đáng kể cũng cho thấy sai số bị chi phối bởi một số ít ca có Glucose rất cao.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/residuals_glucose.pdf}
+\caption{Phần dư của Random Forest trên tập kiểm tra: theo giá trị dự đoán (trái) và histogram (phải)}
+\label{fig:4.5.2}
+\end{figure}
+
+\subsection{Độ quan trọng của các thuộc tính}
+\label{sec:4.5.2}
+
+Hình~\ref{fig:4.5.3} so sánh độ quan trọng hoán vị (Random Forest, tính trên tập kiểm tra, 20 lần lặp) và hệ số của Linear Regression (trên đặc trưng đã chuẩn hóa). Hai mô hình thống nhất ở các thuộc tính hàng đầu: \textbf{HbA1C} đóng góp nhiều nhất vào dự đoán, tiếp theo là Tuổi, ALT và Triglycerid. Ở Linear Regression, cờ thiếu của HbA1C có hệ số âm lớn: các bệnh nhân \textit{không} được xét nghiệm HbA1C có Glucose dự đoán thấp hơn -- phù hợp với giả thuyết rằng xét nghiệm HbA1C thường chỉ được chỉ định khi đã nghi ngờ rối loạn đường huyết. Một lần nữa cần nhấn mạnh: các thuộc tính này \textit{liên quan đến} dự đoán trong bộ dữ liệu, không có nghĩa chúng \textit{gây ra} mức Glucose.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/feature_importance_glucose.pdf}
+\caption{Độ quan trọng hoán vị của Random Forest (trái) và hệ số Linear Regression (phải) -- bài toán Glucose; ``thiếu\_X'' là cờ thiếu của X}
+\label{fig:4.5.3}
+\end{figure}
+
+\section{Đối chiếu với bài toán phân loại nguy cơ}
+\label{sec:4.6}
+
+Vì nhãn nguy cơ gần như trùng với ngưỡng Glucose $\geq 7{,}0$ mmol/L, có thể hỏi: nếu dùng Glucose \textit{dự đoán} thay cho Glucose đo được để sàng lọc thì phát hiện được bao nhiêu ca? Bảng~\ref{tab:4.6.1} trả lời câu hỏi này trên tập kiểm tra (chỉ mang tính minh họa). Dùng Glucose thực tế đạt Recall \ScrTrueRecall{} -- giới hạn trên. Dùng Glucose dự đoán, Linear Regression chỉ đạt Recall \ScrLrRecall{} (Precision \ScrLrPrecision), Random Forest Recall \ScrRfRecall{} (Precision \ScrRfPrecision): \textbf{bỏ sót hơn một nửa số ca có nguy cơ}. Kết luận thực tiễn rõ ràng: mô hình hồi quy trên các xét nghiệm khác \textbf{không thể thay thế} việc đo đường huyết trực tiếp. Điều này cũng giải thích vì sao phần mềm phân loại trước đây của nhóm đạt độ chính xác rất cao: mô hình phân loại có Glucose trong đầu vào, mà nhãn lại gần như được suy ra từ Glucose.
+
+\begin{table}[H]
+\caption{Sàng lọc theo ngưỡng 7,0 mmol/L dùng Glucose thực tế và Glucose dự đoán (tập kiểm tra)}
+\label{tab:4.6.1}
+\centering
+\input{tables/screening}
+\end{table}
+
+\section{So sánh giữa các biến đích và với bộ dữ liệu đối chứng}
+\label{sec:4.7}
+
+\subsection{Creatinine và ALT}
+\label{sec:4.7.1}
+
+Lặp lại cùng quy trình cho Creatinine và ALT cho kết quả khác hẳn (Bảng~\ref{tab:4.7.1}, Hình~\ref{fig:4.7.1}). Với \textbf{Creatinine}, Random Forest đạt R² test \CreRfTestRtwo{}, cao hơn rõ rệt Linear Regression (\CreLrTestRtwo{}): quan hệ giữa Creatinine với Ure, tuổi và giới tính (nam thường có Creatinine cao hơn do khối cơ lớn hơn) có tính phi tuyến và tương tác mà mô hình phi tham số nắm bắt tốt hơn. KNN thậm chí đạt R² test \CreKnnTestRtwo{} dù kiểm định chéo chọn Random Forest (RMSE CV của hai mô hình gần như bằng nhau: \CreRfCvRmse{} và \CreKnnCvRmse{}). Phân bố Creatinine có đuôi rất dài nên RMSE bị chi phối bởi vài ca suy thận nặng; MAE ổn định hơn để so sánh. Với \textbf{ALT}, cả Linear Regression (R² \AltLrTestRtwo) và Random Forest (R² \AltRfTestRtwo) đều giải thích gần một nửa phương sai, dựa chủ yếu vào AST -- thuộc tính tương quan mạnh với ALT; khi quan hệ chủ đạo đã gần tuyến tính (trên thang log), mô hình tuyến tính đơn giản là đủ.
+
+\begin{table}[H]
+\caption{So sánh kết quả giữa ba biến đích (tập kiểm tra)}
+\label{tab:4.7.1}
+\centering
+\input{tables/target_compare}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{figures/target_comparison.pdf}
+\caption{R² trên tập kiểm tra của các mô hình cho ba biến đích}
+\label{fig:4.7.1}
+\end{figure}
+
+Hình~\ref{fig:4.7.2} cho thấy biểu đồ dự đoán -- thực tế của ALT: các điểm bám đường chéo tốt hơn hẳn Glucose ở Hình~\ref{fig:4.5.1}. Sự khác biệt giữa ba biến đích minh họa một nguyên lý quan trọng: \textbf{chất lượng dự báo phụ thuộc trước hết vào việc các thuộc tính đầu vào có chứa thông tin về biến đích hay không}, sau đó mới đến lựa chọn thuật toán. Không mô hình nào ``tạo ra'' được tín hiệu không có trong dữ liệu.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/pred_vs_actual_alt.pdf}
+\caption{ALT dự đoán và thực tế trên tập kiểm tra}
+\label{fig:4.7.2}
+\end{figure}
+
+\subsection{Bộ dữ liệu đối chứng load\_diabetes}
+\label{sec:4.7.2}
+
+Để kiểm tra rằng quy trình và các mô hình hoạt động đúng trên một bài toán dự báo y tế chuẩn, nhóm áp dụng nguyên Pipeline cho bộ dữ liệu công khai \texttt{load\_diabetes} của scikit-learn (Efron và cộng sự, 2004): \BmRows{} bệnh nhân tiểu đường, 10 thuộc tính lúc ban đầu (tuổi, giới tính, BMI, huyết áp trung bình và sáu chỉ số huyết thanh), biến đích là \textbf{mức tiến triển bệnh sau một năm} -- đúng dạng ``dự báo diễn tiến bệnh từ hồ sơ bệnh án'' trong phần tính ứng dụng của đề tài. Bộ dữ liệu này sạch, không có giá trị thiếu. Kết quả kiểm định chéo và trên tập kiểm tra được trình bày tại Bảng~\ref{tab:4.7.2} và Bảng~\ref{tab:4.7.3}.
+
+\begin{table}[H]
+\caption{Kết quả kiểm định chéo và trên tập kiểm chứng -- bộ dữ liệu load\_diabetes}
+\label{tab:4.7.2}
+\centering
+\input{tables/cv_benchmark}
+\end{table}
+
+\begin{table}[H]
+\caption{Kết quả trên tập kiểm tra -- bộ dữ liệu load\_diabetes}
+\label{tab:4.7.3}
+\centering
+\input{tables/test_benchmark}
+\end{table}
+
+Trên bộ đối chứng, Linear Regression đạt R² test \BmLrTestRtwo{}, Random Forest \BmRfTestRtwo{} -- tương đương nhau, phù hợp với các kết quả đã công bố cho bộ dữ liệu này (quan hệ chủ đạo giữa BMI, chỉ số huyết thanh và tiến triển bệnh gần tuyến tính). Tập kiểm tra chỉ có \BmTest{} bệnh nhân nên các con số dao động lớn; kiểm định chéo là căn cứ đáng tin cậy hơn. Biểu đồ dự đoán -- thực tế tại Hình~\ref{fig:4.7.3}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/pred_vs_actual_benchmark.pdf}
+\caption{Mức tiến triển bệnh dự đoán và thực tế trên tập kiểm tra của bộ load\_diabetes}
+\label{fig:4.7.3}
+\end{figure}
+
+\section{Thảo luận}
+\label{sec:4.8}
+
+\subsection{Tổng hợp kết quả}
+\label{sec:4.8.1}
+
+\begin{itemize}
+  \item \textbf{Về dữ liệu}: bước hiểu dữ liệu phát hiện \NPlaceholderCols{} cột chứa giá trị điền sẵn (hơn \NPlaceholderCells{} ô), \NDecimalFixes{} lỗi dịch dấu thập phân, các giá trị không nhất quán ở giới tính và nhãn, và quan hệ gần như tất định giữa nhãn với Glucose. Không phát hiện các vấn đề này thì mọi kết quả mô hình hóa phía sau đều đáng ngờ.
+  \item \textbf{Về tiền xử lý}: cờ thiếu là bước có tác dụng rõ nhất; loại cột theo tỉ lệ thiếu cần được kiểm chứng bằng thí nghiệm thay vì áp dụng máy móc.
+  \item \textbf{Về mô hình}: Random Forest luôn nằm trong nhóm dẫn đầu nhưng không phải lúc nào cũng tốt nhất (KNN tốt hơn trên tập test của Creatinine; Linear Regression ngang bằng với ALT và load\_diabetes). Ưu thế của Random Forest so với Linear Regression lớn khi quan hệ phi tuyến (Creatinine) và gần như không có khi tín hiệu yếu (Glucose) hoặc quan hệ gần tuyến tính (ALT, load\_diabetes).
+  \item \textbf{Về bài toán chính}: Glucose chỉ được dự báo ở mức R² test \GluRfTestRtwo{}; hồi quy từ các xét nghiệm khác không thay thế được đo đường huyết.
+\end{itemize}
+
+\subsection{Hạn chế}
+\label{sec:4.8.2}
+
+\begin{itemize}
+  \item Nguồn gốc và cách thu thập bộ dữ liệu không được mô tả; giá trị điền sẵn được suy luận từ phân bố chứ không được xác nhận bởi đơn vị cung cấp dữ liệu. Ngưỡng $\PhRatio$ của quy tắc giá trị gai do nhóm chọn; với ALT, tỉ số chỉ vừa vượt ngưỡng.
+  \item Hầu hết xét nghiệm chuyên sâu (HbA1C, mỡ máu, acid uric) thiếu trên 75\%, hạn chế thông tin cho mô hình.
+  \item Dữ liệu một thời điểm, không có lịch sử bệnh án theo thời gian; không có các yếu tố quan trọng với đường huyết như BMI, chế độ ăn, thuốc điều trị, thời điểm lấy mẫu.
+  \item Chỉ dùng các mô hình cổ điển; chưa thử Gradient Boosting hay dự báo khoảng (prediction interval).
+\end{itemize}
+
+\subsection{Đề xuất triển khai}
+\label{sec:4.8.3}
+
+Nếu tích hợp vào phần mềm chẩn đoán hiện có của nhóm, mô hình hồi quy nên được dùng theo hướng \textbf{hỗ trợ}: (1) với Creatinine và ALT, ước lượng giá trị kỳ vọng từ các xét nghiệm sẵn có để cảnh báo khi kết quả đo thật lệch xa bất thường (gợi ý lỗi nhập liệu hoặc diễn biến bệnh cần chú ý); (2) với Glucose, chỉ hiển thị như thông tin tham khảo kèm cảnh báo về độ chính xác thấp, và luôn khuyến nghị đo trực tiếp. Mô hình đã huấn luyện được lưu lại nên ứng dụng chỉ cần nạp mô hình, không phải huấn luyện lại. Ngoài ra, quy tắc phát hiện giá trị gai nên được đưa vào khâu nhập liệu để cảnh báo sớm khi một giá trị lặp lại bất thường.

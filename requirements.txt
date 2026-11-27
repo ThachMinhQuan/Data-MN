@@ -1,0 +1,8 @@
+# Python 3.13. scikit-learn giữ đúng phiên bản để nạp được mô hình đã lưu trong outputs/models/
+scikit-learn==1.9.1
+pandas>=3.0
+numpy>=2.4
+scipy>=1.18
+matplotlib>=3.11
+joblib>=1.6
+flask>=3.1

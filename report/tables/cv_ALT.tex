@@ -1,0 +1,10 @@
+\begin{tabularx}{\linewidth}{|L{3.7cm}|Y|Y|Y|Y|Y|Y|}
+\hline
+\thead{Mô hình} & \thead{RMSE CV ($\pm$ độ lệch)} & \thead{MAE CV} & \thead{R² CV} & \thead{R² train} & \thead{RMSE val} & \thead{R² val}\\ \hline
+Dummy (trung bình) & 38,441 $\pm$ 4,667 & 18,534 & -0,001 & 0,000 & 48,921 & -0,004\\ \hline
+Linear Regression & 26,319 $\pm$ 4,148 & 10,599 & 0,534 & 0,531 & 34,201 & 0,509\\ \hline
+Ridge & 26,319 $\pm$ 4,148 & 10,599 & 0,534 & 0,531 & 34,201 & 0,509\\ \hline
+KNN Regression & 29,452 $\pm$ 4,056 & 11,953 & 0,414 & 1,000 & 38,500 & 0,378\\ \hline
+Cây hồi quy CART $\star$ & 25,280 $\pm$ 3,715 & 11,340 & 0,564 & 0,600 & 33,731 & 0,523\\ \hline
+Random Forest & 25,334 $\pm$ 3,913 & 10,762 & 0,565 & 0,742 & 32,846 & 0,548\\ \hline
+\end{tabularx}

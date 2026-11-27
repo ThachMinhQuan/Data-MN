@@ -1,0 +1,12 @@
+column,raw,mapped,count
+GioiTinh,Nam,Nam,2854
+GioiTinh,Nữ,Nữ,1838
+GioiTinh,Male,Nam,6
+GioiTinh,Female,Nữ,5
+GioiTinh,(trống),(thiếu),4
+NguyCoTieuDuong,FALSE,0,3608
+NguyCoTieuDuong,TRUE,1,1095
+NguyCoTieuDuong,1,1,1
+NguyCoTieuDuong,0,0,1
+NguyCoTieuDuong,Có nguy cơ,1,1
+NguyCoTieuDuong,Không có nguy cơ,0,1

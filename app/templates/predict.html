@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Dự báo{% endblock %}
+{% set target_icons = {"Glucose": "droplet", "Creatinine": "bean", "ALT": "pill"} %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{{ icon("activity", 16) }} Mô hình hồi quy</span>
+    <h1>Dự báo chỉ số xét nghiệm</h1>
+    <p>Ước lượng giá trị một chỉ số từ tuổi, giới tính và các xét nghiệm còn lại bằng Linear Regression và Random Forest Regression. Ô nào chưa xét nghiệm thì để trống — mô hình đã được huấn luyện để xử lý giá trị thiếu.</p>
+  </div>
+</div>
+
+<div class="predict-layout">
+  <form class="card" id="predictForm" novalidate aria-describedby="formNote">
+    <div class="card__head">
+      <div>
+        <h2><span class="step" aria-hidden="true">1</span> Chọn chỉ số cần dự báo</h2>
+        <p>Chỉ số được chọn sẽ không cần nhập — mô hình dự đoán nó từ các chỉ số khác.</p>
+      </div>
+    </div>
+    <fieldset class="target-picker">
+      <legend class="sr-only">Chỉ số cần dự báo</legend>
+      {% for key, t in targets.items() %}
+      <div class="target-option">
+        <input type="radio" name="target" id="target-{{ key }}" value="{{ key }}" {% if key == default_target %}checked{% endif %}>
+        <label for="target-{{ key }}">
+          <span class="target-option__top">{{ icon(target_icons[key], 20) }} {{ t.title }}</span>
+          <span class="target-option__sub">{{ t.short }} · {{ t.unit }}</span>
+          {% if stats.get(key) %}
+          <span class="reliability"><span class="badge badge--{{ stats[key].level }}">{{ stats[key].label }}</span>
+            <span class="muted num">R² {{ "%.2f"|format(stats[key].r2)|replace(".", ",") }}</span></span>
+          {% endif %}
+        </label>
+      </div>
+      {% endfor %}
+    </fieldset>
+
+    <div class="card__head" style="margin-top: var(--space-6)">
+      <div>
+        <h2><span class="step" aria-hidden="true">2</span> Nhập thông tin bệnh nhân</h2>
+        <p>Có thể nạp nhanh một mẫu, hoặc lấy một bệnh nhân thật từ tập kiểm tra để so dự đoán với giá trị thật.</p>
+      </div>
+    </div>
+    <div class="preset-bar" role="group" aria-label="Nạp dữ liệu mẫu">
+      {% for key, p in presets.items() %}
+      <button type="button" class="chip-btn" data-preset="{{ key }}" title="{{ p.desc }}">{{ p.label }}</button>
+      {% endfor %}
+      <button type="button" class="chip-btn chip-btn--primary" id="sampleBtn">{{ icon("shuffle", 16) }} Bệnh nhân thật (tập kiểm tra)</button>
+      <button type="button" class="chip-btn chip-btn--ghost" id="resetBtn">{{ icon("reset", 16) }} Xóa form</button>
+    </div>
+
+    {% for group, names in groups %}
+    <fieldset class="fieldset">
+      <legend>{{ group }}</legend>
+      <div class="fields">
+        {% for name in names %}{% set f = fields[name] %}
+        <div class="field" data-field="{{ name }}">
+          {% if name == "GioiTinh" %}
+          <span class="field__label" id="lbl-{{ name }}">{{ f.label }}</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="lbl-{{ name }}">
+            {% for c in f.choices %}
+            <input type="radio" name="GioiTinh" id="g-{{ loop.index }}" value="{{ c }}" {% if loop.first %}checked{% endif %}>
+            <label for="g-{{ loop.index }}">{{ c }}</label>
+            {% endfor %}
+          </div>
+          <div class="field__meta"><span class="field__hint">{{ f.hint }}</span></div>
+          {% else %}
+          <label class="field__label" for="f-{{ name }}">{{ f.label }} <span class="field__unit">{{ f.unit }}</span></label>
+          <div class="field__control">
+            <input class="input" id="f-{{ name }}" name="{{ name }}" type="text" inputmode="decimal" autocomplete="off"
+                   placeholder="{% if f.required %}Bắt buộc{% else %}Chưa xét nghiệm{% endif %}"
+                   aria-describedby="hint-{{ name }} err-{{ name }}" {% if f.required %}required{% endif %}>
+          </div>
+          <div class="field__meta">
+            <span class="field__hint" id="hint-{{ name }}">{{ f.hint }}</span>
+            <span class="field__status" aria-live="polite"></span>
+          </div>
+          <span class="field__error" id="err-{{ name }}" role="alert"></span>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% endfor %}
+
+    <div class="form-actions">
+      <p id="formNote">Dữ liệu chỉ được xử lý để dự báo, không được lưu lại.</p>
+      <button type="submit" class="btn btn--primary" id="submitBtn">
+        <span class="btn__icon">{{ icon("activity", 20) }}</span><span class="btn__text">Dự báo</span>
+      </button>
+    </div>
+  </form>
+
+  <aside class="result-col" aria-label="Kết quả dự báo">
+    <section class="card" id="resultCard" aria-live="polite">
+      <div class="result-empty" id="resultEmpty">
+        <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></svg>
+        <h2>Chưa có kết quả</h2>
+        <p>Thực hiện ba bước để xem dự báo:</p>
+        <ol>
+          <li>Chọn chỉ số cần dự báo.</li>
+          <li>Nhập tuổi, giới tính và các xét nghiệm đã có.</li>
+          <li>Nhấn <strong>Dự báo</strong>.</li>
+        </ol>
+      </div>
+      <div id="resultBody" hidden></div>
+    </section>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  window.APP = {
+    fields: {{ fields|tojson }},
+    presets: {{ presets|tojson }},
+    targets: {{ targets|tojson }},
+    stats: {{ stats|tojson }}
+  };
+</script>
+<script src="{{ url_for('static', filename='js/predict.js') }}"></script>
+{% endblock %}

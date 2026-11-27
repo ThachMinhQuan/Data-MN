@@ -1,0 +1,48 @@
+{
+  "n_rows": 4707,
+  "n_cols": 14,
+  "n_duplicates": 0,
+  "raw_missing_cells": 25,
+  "label_pos": 1097,
+  "label_neg": 3610,
+  "n_children": 411,
+  "age_min": 1.0,
+  "age_max": 105.0,
+  "n_placeholder_cols": 11,
+  "n_placeholder_cells": 29228,
+  "n_decimal_fixes": 6,
+  "glucose_rule": {
+    "n": 3988,
+    "agreement": 0.9922266800401204,
+    "rule1_label0": 0,
+    "rule0_label1": 31,
+    "rule1_label1": 1066,
+    "rule0_label0": 2891
+  },
+  "chi2_gender": {
+    "table": {
+      "0": {
+        "Nam": 2295,
+        "Nữ": 1312
+      },
+      "1": {
+        "Nam": 565,
+        "Nữ": 531
+      }
+    },
+    "expected": [
+      [
+        2193.497767382522,
+        666.5022326174782
+      ],
+      [
+        1413.5022326174783,
+        429.4977673825218
+      ]
+    ],
+    "chi2": 51.431366261013,
+    "p_value": 7.414439813136624e-13,
+    "dof": 1,
+    "critical_005": 3.841458820694124
+  }
+}

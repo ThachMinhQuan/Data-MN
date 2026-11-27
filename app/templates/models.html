@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Mô hình{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{{ icon("chart", 16) }} Mô hình hóa & đánh giá · CRISP-DM pha 4–5</span>
+    <h1>Kết quả các mô hình hồi quy</h1>
+    <p>Sáu mô hình được tinh chỉnh bằng kiểm định chéo 5 lần trên tập huấn luyện, chọn theo RMSE, rồi đánh giá một lần trên tập kiểm tra. Mọi số liệu đọc từ kết quả huấn luyện đã lưu.</p>
+  </div>
+  <div class="segmented segmented--targets" role="radiogroup" aria-label="Chọn biến đích">
+    {% for key, t in targets.items() %}
+    <input type="radio" name="mtarget" id="mt-{{ key }}" value="{{ key }}" {% if key == default_target %}checked{% endif %}>
+    <label for="mt-{{ key }}" title="{{ t.title }}">{{ key }}</label>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid grid-4" id="mkpis" aria-live="polite">
+  <div class="kpi skeleton"></div><div class="kpi skeleton"></div><div class="kpi skeleton"></div><div class="kpi skeleton"></div>
+</div>
+
+<section class="section">
+  <div class="card">
+    <div class="card__head"><div><h2>{{ icon("clipboard", 20) }} Bảng so sánh mô hình</h2><p>Dòng tô đậm: mô hình được chọn theo RMSE kiểm định chéo. R² = 0 tương đương luôn đoán trung bình (Dummy).</p></div></div>
+    <div class="table-wrap"><table id="mTable"><caption class="sr-only">So sánh mô hình</caption></table></div>
+  </div>
+</section>
+
+<section class="section grid grid-2">
+  <div class="card">
+    <div class="card__head"><div><h2>R² trên tập kiểm tra</h2><p>Tỉ lệ biến thiên của chỉ số được mô hình giải thích.</p></div></div>
+    <div class="chart" id="r2Chart"></div>
+  </div>
+  <div class="card">
+    <div class="card__head"><div><h2>Thuộc tính đóng góp nhiều nhất</h2><p>Độ quan trọng hoán vị của Random Forest: RMSE tăng bao nhiêu khi xáo trộn thuộc tính. Chỉ thể hiện mức liên quan.</p></div></div>
+    <div class="chart" id="impChart"></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="card">
+    <div class="card__head">
+      <div><h2>Dự đoán so với thực tế (tập kiểm tra)</h2><p>Điểm càng sát đường chéo đứt nét, dự đoán càng chính xác.</p></div>
+      <div class="segmented" role="radiogroup" aria-label="Chọn mô hình" style="min-width: 260px">
+        <input type="radio" name="smodel" id="sm-linear" value="linear"><label for="sm-linear">Linear</label>
+        <input type="radio" name="smodel" id="sm-rf" value="rf" checked><label for="sm-rf">Random Forest</label>
+      </div>
+    </div>
+    <div class="chart" id="scatterChart"></div>
+  </div>
+</section>
+
+<div id="glucoseOnly">
+  <section class="section grid grid-2">
+    <div class="card">
+      <div class="card__head"><div><h2>Thí nghiệm các bước tiền xử lý</h2><p>R² kiểm định chéo (Glucose) của từng phương án; thanh lỗi: ± 1 độ lệch chuẩn giữa các fold.</p></div></div>
+      <div class="legend"><span><i class="swatch" style="background:var(--series-1)"></i>Linear Regression</span><span><i class="swatch" style="background:var(--series-2)"></i>Random Forest</span></div>
+      <div class="chart" id="ablChart"></div>
+      <ul class="small muted" id="ablList" style="margin:8px 0 0; padding-left:1.1rem"></ul>
+    </div>
+    <div class="card">
+      <div class="card__head"><div><h2>Độ sâu cây và quá khớp</h2><p>RMSE trên fold huấn luyện và kiểm định chéo theo độ sâu tối đa của cây (Random Forest, Glucose).</p></div></div>
+      <div class="legend"><span><i class="swatch" style="background:var(--series-1)"></i>Huấn luyện</span><span><i class="swatch" style="background:var(--series-2)"></i>Kiểm định chéo (± 1 độ lệch chuẩn)</span></div>
+      <div class="chart" id="depthChart"></div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="card">
+      <div class="card__head"><div><h2>Dùng Glucose dự báo để sàng lọc ngưỡng 7,0 mmol/L</h2><p>So với nhãn nguy cơ thật trên tập kiểm tra — cho thấy dự báo không thể thay thế đo đường huyết trực tiếp.</p></div></div>
+      <div class="table-wrap"><table id="scrTable"></table></div>
+    </div>
+  </section>
+</div>
+
+<section class="section">
+  <div class="card">
+    <div class="card__head"><div><h2>{{ icon("layers", 20) }} Bộ dữ liệu đối chứng load_diabetes</h2><p>442 bệnh nhân tiểu đường (Efron và cộng sự, 2004); biến đích là mức tiến triển bệnh sau một năm. Áp dụng nguyên quy trình để kiểm chứng.</p></div></div>
+    <div class="table-wrap"><table id="bmTable"></table></div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/models.js') }}"></script>{% endblock %}

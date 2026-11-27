@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Khám phá dữ liệu{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{{ icon("database", 16) }} Hiểu dữ liệu · CRISP-DM pha 2</span>
+    <h1>Khám phá bộ dữ liệu xét nghiệm</h1>
+    <p>Tệp CSDL_TieuDuong trông như gần đầy đủ, nhưng phần lớn các cột xét nghiệm chứa <strong>giá trị điền sẵn</strong> — một hằng số lặp lại hàng nghìn lần thay cho “chưa xét nghiệm”. Trang này cho thấy cách nhóm phát hiện và xử lý chúng.</p>
+  </div>
+</div>
+
+<div class="grid grid-4" id="kpis" aria-live="polite">
+  <div class="kpi skeleton"></div><div class="kpi skeleton"></div><div class="kpi skeleton"></div><div class="kpi skeleton"></div>
+</div>
+
+<section class="section">
+  <div class="card">
+    <div class="card__head">
+      <div>
+        <h2>{{ icon("chart", 20) }} Phân bố giá trị và giá trị gai</h2>
+        <p>Chọn một cột: cột tần suất màu cam là giá trị lặp bất thường (gai). Quy tắc: tần suất của giá trị phổ biến nhất ≥ <span id="ratio"></span> lần giá trị đứng thứ hai.</p>
+      </div>
+    </div>
+    <div class="toolbar" role="group" aria-label="Chọn cột xét nghiệm" id="colPicker"></div>
+    <div class="legend"><span><i class="swatch" style="background:var(--series-1)"></i>Giá trị khác</span><span><i class="swatch" style="background:var(--series-2)"></i>Giá trị gai (nghi điền sẵn)</span></div>
+    <div class="chart" id="histChart"><div class="skeleton"></div></div>
+    <p class="small muted" id="histNote" style="margin-top:8px"></p>
+  </div>
+</section>
+
+<section class="section grid grid-2">
+  <div class="card">
+    <div class="card__head"><div><h2>{{ icon("layers", 20) }} Tỉ lệ số đo thật</h2><p>Phần xanh: số đo thật; cam: giá trị gai; xám: ô trống gốc.</p></div></div>
+    <div class="legend"><span><i class="swatch" style="background:var(--series-1)"></i>Số đo thật</span><span><i class="swatch" style="background:var(--series-2)"></i>Giá trị gai</span><span><i class="swatch" style="background:var(--muted)"></i>Ô trống gốc</span></div>
+    <div class="chart" id="stackChart"><div class="skeleton"></div></div>
+  </div>
+  <div class="card">
+    <div class="card__head"><div><h2>{{ icon("activity", 20) }} Tương quan Spearman</h2><p>Trên các cặp số đo thật (LDL bị loại vì chỉ có 12 số đo). Đỏ: cùng chiều, xanh: ngược chiều.</p></div></div>
+    <div class="chart" id="corrChart"><div class="skeleton"></div></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="card">
+    <div class="card__head"><div><h2>{{ icon("clipboard", 20) }} Bảng giá trị gai theo từng cột</h2><p>Sắp theo tỉ lệ dòng bị điền sẵn.</p></div></div>
+    <div class="table-wrap"><table id="phTable"><caption class="sr-only">Giá trị gai theo cột</caption></table></div>
+  </div>
+</section>
+
+<section class="section grid grid-2">
+  <div class="card">
+    <div class="card__head"><div><h2>Sửa lỗi dịch dấu thập phân</h2><p>Giá trị vượt ngưỡng sinh lý được chia 10 tới khi hợp lý.</p></div></div>
+    <div class="table-wrap"><table id="fixTable"></table></div>
+  </div>
+  <div class="card">
+    <div class="card__head"><div><h2>Đồng bộ giá trị không nhất quán</h2><p>Giới tính và nhãn được đưa về một dạng duy nhất.</p></div></div>
+    <div class="table-wrap"><table id="harmTable"></table></div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/data.js') }}"></script>{% endblock %}

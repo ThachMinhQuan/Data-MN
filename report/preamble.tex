@@ -1,0 +1,96 @@
+% ===================== preamble.tex =====================
+% Định dạng sao chép nguyên từ báo cáo Mạng máy tính nâng cao của nhóm (XeLaTeX, A4, Times New Roman)
+% Thay ngôn ngữ listings Cisco IOS bằng Python.
+\usepackage[a4paper,left=3cm,right=2cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setmonofont{Consolas}[Scale=0.95]
+\usepackage[vietnamese]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{array,tabularx,longtable,multirow,makecell}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,shapes.geometric,shapes.symbols,shapes.multipart,fit,backgrounds,decorations.pathreplacing}
+\usepackage{setspace}
+\usepackage{indentfirst}
+\usepackage{etoolbox}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Giãn dòng, đoạn văn ----------
+\setstretch{1.3}
+\setlength{\parindent}{1cm}
+\setlength{\parskip}{4pt}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\emergencystretch}{3em}
+\tolerance=1500
+
+% ---------- Đánh số: bảng, hình theo MỤC; đoạn mã theo CHƯƠNG ----------
+\counterwithin{table}{section}
+\counterwithin{figure}{section}
+\renewcommand{\thetable}{\thesection.\arabic{table}}
+\renewcommand{\thefigure}{\thesection.\arabic{figure}}
+
+% ---------- Chú thích ----------
+\captionsetup{labelsep=space,justification=centering,font=normalsize,skip=6pt}
+\captionsetup[table]{position=top}
+
+% ---------- Đoạn mã ----------
+\definecolor{codebg}{RGB}{247,247,247}
+\definecolor{codeframe}{RGB}{170,170,170}
+\definecolor{codecomment}{RGB}{0,110,0}
+\definecolor{codekw}{RGB}{0,0,160}
+\lstdefinelanguage{py}{
+  morekeywords={def,return,import,from,as,for,in,if,elif,else,while,class,with,lambda,
+    True,False,None,and,or,not,is,try,except,raise,yield,pass,continue,break},
+  sensitive=true,
+  morecomment=[l]{\#},
+  morestring=[b]", morestring=[b]',
+}
+\definecolor{codestr}{RGB}{160,60,0}
+\lstset{language=py,stringstyle=\color{codestr}}
+\lstset{
+  basicstyle=\ttfamily\small\setstretch{1.0},
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{codeframe},
+  numbers=left, numberstyle=\tiny\color{gray}, numbersep=6pt,
+  xleftmargin=1.6em, framexleftmargin=1.4em,
+  breaklines=true, breakatwhitespace=false, columns=fullflexible, keepspaces=true,
+  showstringspaces=false, tabsize=4,
+  commentstyle=\color{codecomment}\itshape,
+  keywordstyle=\color{codekw},
+  captionpos=b, aboveskip=8pt, belowskip=4pt,
+  extendedchars=true,
+  texcl=true,   % chú thích được dàn như văn bản LaTeX -> hiển thị đúng tiếng Việt có dấu
+}
+\lstdefinestyle{out}{language={},keywordstyle={},commentstyle={},numbers=none,xleftmargin=0pt,framexleftmargin=0pt}
+\renewcommand{\lstlistingname}{Đoạn mã}
+\renewcommand{\lstlistlistingname}{Danh sách đoạn mã}
+
+% ---------- Danh mục bảng/hình: nhóm theo chương (mặc định của lớp report) ----------
+% ---------- Bảng: tiện ích ----------
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\renewcommand{\thead}[1]{\textbf{#1}}
+\newcommand{\tablefont}{\small\setstretch{1.1}}
+\AtBeginEnvironment{tabularx}{\tablefont}
+\AtBeginEnvironment{longtable}{\tablefont}
+
+% ---------- Danh sách ----------
+\setlist{itemsep=2pt,topsep=4pt,parsep=0pt}
+\setlist[itemize]{label=\textbullet}
+
+% ---------- Hình chụp màn hình có viền mảnh ----------
+\newcommand{\shot}[2][\linewidth]{\fbox{\includegraphics[width=\dimexpr#1-0.8pt\relax]{#2}}}
+\setlength{\fboxsep}{0pt}
+\setlength{\fboxrule}{0.4pt}
+
+% ---------- Mục không đánh số đưa vào mục lục ----------
+\newcommand{\unnumchapter}[1]{\chapter*{#1}\addcontentsline{toc}{chapter}{#1}\markboth{#1}{#1}}
+
+\pagestyle{plain}

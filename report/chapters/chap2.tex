@@ -1,0 +1,237 @@
+% ===================== Chương 2 =====================
+\chapter{HIỂU DỮ LIỆU VÀ TIỀN XỬ LÝ DỮ LIỆU}
+\label{chap:2}
+
+Chương này trình bày cơ sở lý thuyết cho hai pha \textit{hiểu dữ liệu} và \textit{chuẩn bị dữ liệu} của CRISP-DM. Lời khuyên đầu tiên của môn học là ``chơi với dữ liệu trước'' (play with data first): trước khi chọn thuật toán, phải hiểu mỗi thuộc tính mang ý nghĩa gì, phân bố ra sao, có những lỗi gì. Các khái niệm dưới đây được áp dụng trực tiếp ở Chương 4.
+
+\section{Thuộc tính và kiểu dữ liệu}
+\label{sec:2.1}
+
+Một \textbf{thuộc tính} (attribute, feature) là một đặc điểm của đối tượng dữ liệu, ví dụ tuổi hay nồng độ glucose của một bệnh nhân. Kiểu thuộc tính quyết định các phép toán có nghĩa và cách tiền xử lý phù hợp (Bảng~\ref{tab:2.1.1}). Ngoài ra, thuộc tính còn được phân biệt là \textbf{rời rạc} (tập giá trị hữu hạn hoặc đếm được) hay \textbf{liên tục} (giá trị thực, thường đo bằng dụng cụ và có làm tròn).
+
+\begin{table}[H]
+\caption{Các kiểu thuộc tính và ví dụ trong bộ dữ liệu xét nghiệm}
+\label{tab:2.1.1}
+\centering
+\begin{tabularx}{\linewidth}{|L{2.6cm}|Y|L{3.4cm}|L{3.3cm}|}
+\hline
+\thead{Kiểu} & \thead{Đặc điểm, phép toán có nghĩa} & \thead{Ví dụ} & \thead{Tiền xử lý thường dùng}\\ \hline
+Định danh (nominal) & Chỉ so sánh bằng/khác; không có thứ tự & Nhóm máu, khoa điều trị & Mã hóa one-hot\\ \hline
+Nhị phân (binary) & Định danh có hai giá trị (đối xứng hoặc không) & Giới tính, nhãn nguy cơ & Mã hóa 0/1\\ \hline
+Thứ tự (ordinal) & Có thứ tự nhưng khoảng cách không xác định & Mức độ bệnh: nhẹ -- vừa -- nặng & Mã hóa thứ hạng\\ \hline
+Khoảng (interval) & Có thứ tự, hiệu có nghĩa, không có điểm 0 tuyệt đối & Nhiệt độ $^\circ$C, ngày tháng & Chuẩn hóa\\ \hline
+Tỉ lệ (ratio) & Có điểm 0 tuyệt đối, tỉ số có nghĩa & Tuổi, Glucose, Creatinine & Chuẩn hóa, biến đổi log\\ \hline
+\end{tabularx}
+\end{table}
+
+Dữ liệu trong đề tài là \textbf{dữ liệu đa biến dạng bảng}, mỗi dòng là một bệnh nhân tại một thời điểm, được giả định \textbf{độc lập và cùng phân phối} (IID). Các dạng dữ liệu phức tạp hơn như chuỗi thời gian (bệnh án qua nhiều lần khám), dữ liệu không gian hay đồ thị nằm ngoài phạm vi báo cáo.
+
+\section{Thống kê mô tả}
+\label{sec:2.2}
+
+\subsection{Đo xu hướng trung tâm}
+\label{sec:2.2.1}
+
+Cho thuộc tính số $X$ với $n$ giá trị $x_1, \dots, x_n$. Các độ đo xu hướng trung tâm thường dùng:
+\begin{itemize}
+  \item \textbf{Trung bình} (mean): $\bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i$. Dễ tính nhưng nhạy với giá trị cực trị -- một lỗi nhập liệu như HbA1C $= 8025$ (thay vì $8{,}025$) đủ kéo trung bình của cả cột lên đáng kể.
+  \item \textbf{Trung vị} (median): giá trị ở vị trí giữa sau khi sắp xếp; \textbf{bền vững} (robust) với ngoại lai.
+  \item \textbf{Mode}: giá trị xuất hiện nhiều nhất. Trong dữ liệu số liên tục, một mode có tần suất \textit{bất thường} so với các giá trị lân cận là dấu hiệu của giá trị được điền sẵn -- đây là cơ sở phát hiện ``giá trị gai'' ở Chương 4.
+  \item \textbf{Midrange}: $(\min + \max)/2$, rất nhạy với ngoại lai.
+\end{itemize}
+Với phân bố đối xứng, trung bình, trung vị và mode gần trùng nhau. Với phân bố \textbf{lệch phải} -- điển hình cho các chỉ số xét nghiệm như Creatinine, men gan, Triglycerid -- ta có mode $<$ trung vị $<$ trung bình. Độ lệch (skewness) được đo bằng
+\begin{equation}
+g_1 = \frac{\frac{1}{n}\sum_{i=1}^{n}(x_i-\bar{x})^3}{\left(\frac{1}{n}\sum_{i=1}^{n}(x_i-\bar{x})^2\right)^{3/2}} ,
+\label{eq:2.1}
+\end{equation}
+với $g_1 > 0$ cho lệch phải. Khi $|g_1|$ lớn, phép biến đổi log thường giúp phân bố cân đối hơn.
+
+\subsection{Đo độ phân tán và biểu đồ hộp}
+\label{sec:2.2.2}
+
+Các độ đo phân tán gồm: \textbf{khoảng biến thiên} (range) $\max - \min$; các \textbf{phân vị} (quantile), trong đó tứ phân vị $Q_1$, $Q_2$ (trung vị), $Q_3$ chia dữ liệu thành bốn phần bằng nhau; \textbf{khoảng tứ phân vị} $\text{IQR} = Q_3 - Q_1$; \textbf{phương sai} và \textbf{độ lệch chuẩn}
+\begin{equation}
+s^2 = \frac{1}{n-1}\sum_{i=1}^{n}(x_i-\bar{x})^2, \qquad s = \sqrt{s^2}.
+\label{eq:2.2}
+\end{equation}
+
+\textbf{Tóm tắt năm số} (five-number summary) gồm $\{\min, Q_1, \text{trung vị}, Q_3, \max\}$ và được biểu diễn trực quan bằng \textbf{biểu đồ hộp} (boxplot) như Hình~\ref{fig:2.2.1}: hộp trải từ $Q_1$ đến $Q_3$, vạch giữa là trung vị, hai râu kéo tới giá trị xa nhất còn nằm trong khoảng $[Q_1 - 1{,}5\,\text{IQR};\ Q_3 + 1{,}5\,\text{IQR}]$, các điểm nằm ngoài được vẽ riêng và coi là \textbf{ngoại lai tiềm năng}. Boxplot cho phép so sánh nhanh phân bố của nhiều thuộc tính và nhận ra độ lệch: trung vị lệch về một phía hộp và râu dài về một phía cho thấy phân bố lệch.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,x=1cm,y=1cm]
+  \draw[thick] (0,0) -- (1.6,0);
+  \draw[thick] (0,-0.25) -- (0,0.25);
+  \draw[thick,fill=blue!10] (1.6,-0.5) rectangle (4.6,0.5);
+  \draw[very thick,orange!80!black] (2.7,-0.5) -- (2.7,0.5);
+  \draw[thick] (4.6,0) -- (7.4,0);
+  \draw[thick] (7.4,-0.25) -- (7.4,0.25);
+  \foreach \x in {8.4,9.0,10.2} \draw (\x,0) circle (0.09);
+  \node[below=6pt,align=center] at (0,-0.25) {râu dưới};
+  \node[above=4pt] at (1.6,0.5) {$Q_1$};
+  \node[above=4pt] at (2.7,0.5) {trung vị};
+  \node[above=4pt] at (4.6,0.5) {$Q_3$};
+  \node[below=6pt,align=center] at (7.4,-0.25) {râu trên\\(xa nhất trong $Q_3 + 1{,}5\,\mathrm{IQR}$)};
+  \node[above=6pt] at (9.3,0.1) {ngoại lai tiềm năng};
+  \draw[decorate,decoration={brace,amplitude=5pt,mirror}] (1.6,-0.65) -- (4.6,-0.65) node[midway,below=6pt] {IQR $= Q_3 - Q_1$};
+\end{tikzpicture}
+\caption{Cấu tạo của biểu đồ hộp (boxplot)}
+\label{fig:2.2.1}
+\end{figure}
+
+Lưu ý quan trọng: một điểm nằm ngoài râu \textit{chưa chắc} là lỗi. Trong y tế, Creatinine $1.000$ µmol/L có thể là bệnh nhân suy thận thật. Phân biệt \textbf{lỗi nhập liệu} (cần sửa) với \textbf{giá trị cực trị hợp lệ} (cần giữ, có thể giảm ảnh hưởng) đòi hỏi tri thức chuyên môn.
+
+\section{Phân tích mối quan hệ giữa các thuộc tính}
+\label{sec:2.3}
+
+\subsection{Hệ số tương quan Pearson và Spearman}
+\label{sec:2.3.1}
+
+\textbf{Hệ số tương quan Pearson} đo mức độ quan hệ \textit{tuyến tính} giữa hai thuộc tính số $X$ và $Y$ trên mẫu:
+\begin{equation}
+r_{XY} = \frac{\sum_{i=1}^{n}(x_i-\bar{x})(y_i-\bar{y})}{\sqrt{\sum_{i=1}^{n}(x_i-\bar{x})^2}\,\sqrt{\sum_{i=1}^{n}(y_i-\bar{y})^2}} \in [-1, 1].
+\label{eq:2.3}
+\end{equation}
+$|r|$ gần 1 cho thấy quan hệ tuyến tính mạnh, gần 0 cho thấy không có quan hệ tuyến tính (nhưng có thể có quan hệ phi tuyến). Pearson nhạy với ngoại lai.
+
+\textbf{Hệ số tương quan hạng Spearman} $\rho$ là hệ số Pearson tính trên \textit{thứ hạng} của dữ liệu; khi không có hạng trùng:
+\begin{equation}
+\rho = 1 - \frac{6\sum_{i=1}^{n} d_i^2}{n(n^2-1)},
+\label{eq:2.4}
+\end{equation}
+với $d_i$ là hiệu thứ hạng của $x_i$ và $y_i$. Spearman đo quan hệ \textbf{đơn điệu} (không nhất thiết tuyến tính) và bền vững với ngoại lai, nên phù hợp với các chỉ số xét nghiệm lệch phải. Thông thường $|r| < 0{,}3$ được coi là tương quan yếu, $0{,}3$--$0{,}7$ là trung bình và $> 0{,}7$ là mạnh.
+
+\subsection{Kiểm định chi-square cho thuộc tính phân loại}
+\label{sec:2.3.2}
+
+Với hai thuộc tính phân loại $A$ ($r$ giá trị) và $B$ ($c$ giá trị), lập \textbf{bảng tiếp liên} các tần số quan sát $o_{ij}$. Dưới giả thuyết $H_0$: \textit{$A$ và $B$ độc lập}, tần số kỳ vọng là $e_{ij} = \frac{\text{tổng hàng}_i \times \text{tổng cột}_j}{n}$, và thống kê
+\begin{equation}
+\chi^2 = \sum_{i=1}^{r}\sum_{j=1}^{c}\frac{(o_{ij}-e_{ij})^2}{e_{ij}}
+\label{eq:2.5}
+\end{equation}
+tuân theo phân phối $\chi^2$ với $(r-1)(c-1)$ bậc tự do. Nếu $\chi^2$ vượt giá trị tới hạn ở mức ý nghĩa $\alpha$ (với 1 bậc tự do, $\alpha = 0{,}05$: $3{,}84$) thì bác bỏ $H_0$, kết luận hai thuộc tính có liên hệ.
+
+\subsection{Tương quan không phải nhân quả}
+\label{sec:2.3.3}
+
+Hai thuộc tính tương quan có thể do một yếu tố thứ ba chi phối cả hai (biến gây nhiễu). Ví dụ kinh điển trong bài giảng: doanh số kem và số vụ đuối nước cùng tăng vào mùa hè, nhưng ăn kem không gây đuối nước. Trong y tế, tuổi cao liên quan đồng thời tới đường huyết cao và Creatinine cao; do đó tương quan giữa Glucose và Creatinine không có nghĩa chỉ số này làm thay đổi chỉ số kia. Mọi diễn giải hệ số hay độ quan trọng đặc trưng trong báo cáo đều chỉ mang nghĩa \textit{liên quan}.
+
+\section{Làm sạch dữ liệu}
+\label{sec:2.4}
+
+Dữ liệu thực tế thường \textbf{không đầy đủ} (thiếu giá trị), \textbf{nhiễu} (lỗi, ngoại lai) và \textbf{không nhất quán} (cùng một ý nghĩa nhưng nhiều cách ghi). Làm sạch dữ liệu là nhiệm vụ đầu tiên và quan trọng nhất của tiền xử lý.
+
+\subsection{Xử lý giá trị thiếu}
+\label{sec:2.4.1}
+
+Các phương pháp xử lý giá trị thiếu được tóm tắt tại Bảng~\ref{tab:2.4.1}. Bài giảng nhấn mạnh một điểm tinh tế: \textbf{giá trị thiếu chưa chắc là lỗi}. Bệnh nhân không được chỉ định xét nghiệm HbA1C là một sự kiện có ý nghĩa (thường do bác sĩ chưa nghi ngờ tiểu đường), nên bản thân việc ``có đo hay không'' có thể mang thông tin. Kỹ thuật \textbf{cờ thiếu} (missing indicator) giữ lại thông tin này bằng một cột nhị phân đi kèm.
+
+\begin{table}[H]
+\caption{Các phương pháp xử lý giá trị thiếu}
+\label{tab:2.4.1}
+\centering
+\begin{tabularx}{\linewidth}{|L{3.6cm}|Y|Y|}
+\hline
+\thead{Phương pháp} & \thead{Ưu điểm} & \thead{Nhược điểm}\\ \hline
+Bỏ dòng có giá trị thiếu & Đơn giản & Mất dữ liệu, gây thiên lệch nếu thiếu không ngẫu nhiên\\ \hline
+Điền thủ công & Chính xác nếu có nguồn & Tốn công, không khả thi với dữ liệu lớn\\ \hline
+Điền hằng số toàn cục (``Unknown'', $-1$) & Đơn giản, giữ dấu hiệu thiếu & Mô hình có thể hiểu nhầm hằng số là một giá trị thật\\ \hline
+Điền trung bình / trung vị & Nhanh; trung vị bền với ngoại lai & Làm giảm phương sai, che mất thông tin ``thiếu''\\ \hline
+Điền theo lớp / nhóm & Sát với nhóm hơn & Cần biết nhãn; dễ rò rỉ nếu làm trên toàn bộ dữ liệu\\ \hline
+Điền giá trị khả dĩ nhất (hồi quy, KNN) & Tận dụng quan hệ giữa các thuộc tính & Phức tạp, tốn tính toán\\ \hline
+Trung vị + cờ thiếu & Bền vững, giữ thông tin ``có đo hay không'' & Tăng số cột\\ \hline
+\end{tabularx}
+\end{table}
+
+Một trường hợp đặc biệt nguy hiểm là dữ liệu đã \textbf{bị người khác điền sẵn bằng hằng số} trước khi đến tay người phân tích. Khi đó ô dữ liệu trông như đầy đủ nhưng thực chất là thiếu -- tương đương phương pháp ``điền hằng số toàn cục'' nhưng bị che giấu. Nếu không phát hiện, mô hình sẽ coi hằng số đó là số đo thật.
+
+\subsection{Xử lý giá trị sai và không nhất quán}
+\label{sec:2.4.2}
+
+Giá trị sai có thể được phát hiện bằng \textbf{tri thức miền} (domain knowledge) -- ví dụ HbA1C không thể vượt 20\%, Glucose lúc đói hiếm khi vượt 50 mmol/L -- hoặc bằng các \textbf{phương pháp hướng dữ liệu} như kiểm tra phân bố, tần suất, quy tắc ràng buộc giữa các cột. Giá trị không nhất quán xuất hiện khi dữ liệu được ghi bởi nhiều người, nhiều hệ thống: ``Nam'', ``Male'', ``nam''; hay ``TRUE'', ``1'', ``Có nguy cơ''. Cách xử lý là xây dựng \textbf{bảng ánh xạ} về một dạng chuẩn duy nhất và ghi lại số dòng đã đồng bộ.
+
+\subsection{Xử lý dữ liệu nhiễu và ngoại lai}
+\label{sec:2.4.3}
+
+Bài giảng giới thiệu ba nhóm kỹ thuật làm trơn dữ liệu nhiễu: \textbf{binning} (chia giỏ rồi thay giá trị bằng trung bình, trung vị hoặc biên của giỏ), \textbf{hồi quy} (khớp hàm rồi thay giá trị bằng giá trị trên đường hồi quy) và \textbf{phân tích ngoại lai} (phát hiện bằng phân cụm, boxplot, rồi xử lý riêng). Với ngoại lai hợp lệ trong y tế, nhóm dùng hai kỹ thuật giảm ảnh hưởng thay vì xóa:
+\begin{itemize}
+  \item \textbf{Kẹp phân vị} (winsorizing): thay giá trị nhỏ hơn phân vị $q_{\text{thấp}}$ bằng $q_{\text{thấp}}$, lớn hơn $q_{\text{cao}}$ bằng $q_{\text{cao}}$; các phân vị phải được \textit{học trên tập huấn luyện}.
+  \item \textbf{Biến đổi log}: $x' = \log(1 + x)$ nén các giá trị lớn, làm phân bố lệch phải trở nên cân đối hơn.
+\end{itemize}
+
+\section{Tích hợp dữ liệu}
+\label{sec:2.5}
+
+Khi gộp dữ liệu từ nhiều nguồn (ví dụ phần mềm xét nghiệm và bệnh án điện tử) cần giải quyết: \textbf{nhận dạng thực thể} (cùng một bệnh nhân có mã khác nhau ở hai hệ thống); \textbf{dư thừa} (một thuộc tính suy ra được từ thuộc tính khác -- phát hiện bằng tương quan Pearson hoặc chi-square); \textbf{bản ghi trùng}; và \textbf{xung đột giá trị} (khác đơn vị: Glucose theo mmol/L hay mg/dL, Creatinine theo µmol/L hay mg/dL). Bộ dữ liệu của đề tài là một bảng duy nhất nên phần tích hợp chủ yếu là kiểm tra trùng lặp và dư thừa.
+
+\section{Biến đổi dữ liệu}
+\label{sec:2.6}
+
+\subsection{Rời rạc hóa và mã hóa}
+\label{sec:2.6.1}
+
+\textbf{Rời rạc hóa} chuyển thuộc tính số thành phân loại, theo các khoảng bằng nhau (equi-width), số phần tử bằng nhau (equi-depth) hoặc theo cụm. Chiều ngược lại, \textbf{nhị phân hóa / one-hot} chuyển thuộc tính phân loại $k$ giá trị thành $k$ (hoặc $k-1$) cột nhị phân để các mô hình số học xử lý được. Thuộc tính nhị phân như giới tính chỉ cần một cột 0/1.
+
+\subsection{Chuẩn hóa dữ liệu}
+\label{sec:2.6.2}
+
+Các thuộc tính có thang đo rất khác nhau (tuổi: 1--105; Creatinine: hàng trăm; HDL: 0,6--3,5) sẽ làm sai lệch các thuật toán dựa trên khoảng cách (KNN) hoặc có phạt độ lớn hệ số (Ridge). Ba phương pháp chuẩn hóa trong bài giảng:
+\begin{align}
+\text{Min-max:}\quad & v' = \frac{v - \min_A}{\max_A - \min_A}\,(\text{new\_max} - \text{new\_min}) + \text{new\_min}, \label{eq:2.6}\\
+\text{Z-score:}\quad & v' = \frac{v - \bar{A}}{\sigma_A}, \label{eq:2.7}\\
+\text{Decimal scaling:}\quad & v' = \frac{v}{10^{j}}, \quad j = \min\{j : \max|v'| < 1\}. \label{eq:2.8}
+\end{align}
+Min-max đưa dữ liệu về $[0,1]$ nhưng nhạy với ngoại lai (một giá trị cực lớn làm các giá trị còn lại co cụm gần 0). Z-score đưa về trung bình 0, độ lệch chuẩn 1 và ít nhạy hơn. Các mô hình cây (CART, Random Forest) \textbf{không cần} chuẩn hóa vì chỉ so sánh ngưỡng trên từng thuộc tính.
+
+\section{Rút gọn dữ liệu}
+\label{sec:2.7}
+
+Rút gọn dữ liệu nhằm thu được biểu diễn nhỏ hơn mà vẫn giữ thông tin cần thiết. Hai hướng chính là giảm số thuộc tính và giảm số đối tượng (lấy mẫu, Mục~\ref{sec:2.8}).
+
+\textbf{Phân tích thành phần chính} (PCA) tìm các hướng trực giao có phương sai lớn nhất: (1) chuẩn hóa dữ liệu; (2) tính ma trận hiệp phương sai $\Sigma = \frac{1}{n-1}X^\top X$; (3) tìm các véc-tơ riêng và giá trị riêng $\lambda_1 \geq \lambda_2 \geq \dots$ của $\Sigma$; (4) giữ $k$ véc-tơ riêng đầu làm trục mới, tỉ lệ phương sai giải thích bởi thành phần $j$ là $\lambda_j/\sum_i \lambda_i$. PCA thường dùng để trực quan hóa dữ liệu nhiều chiều trên mặt phẳng hai chiều.
+
+\textbf{Chọn tập con thuộc tính} loại bỏ thuộc tính không liên quan hoặc dư thừa, bằng chọn tiến (forward selection), loại lùi (backward elimination) hay dựa trên độ quan trọng do mô hình đánh giá. Một quy tắc đơn giản là loại thuộc tính có tỉ lệ thiếu quá cao -- nhưng Chương 4 sẽ cho thấy quy tắc này cần được kiểm chứng, vì một thuộc tính hiếm khi được đo vẫn có thể mang thông tin quý.
+
+\section{Lấy mẫu và chia tập dữ liệu}
+\label{sec:2.8}
+
+Các phương pháp lấy mẫu ngẫu nhiên trong bài giảng gồm: \textbf{lấy mẫu ngẫu nhiên đơn giản} (có hoặc không hoàn lại); \textbf{bootstrap} (lấy $n$ mẫu có hoàn lại từ $n$ phần tử, trung bình khoảng 63,2\% phần tử gốc được chọn -- là nền tảng của Random Forest); \textbf{lấy mẫu phân tầng} (chia quần thể thành các tầng rồi lấy mẫu trong từng tầng theo tỉ lệ, giúp mẫu giữ đúng cơ cấu); lấy mẫu cụm, hệ thống và nhiều giai đoạn.
+
+Trong học có giám sát, dữ liệu được chia thành ba tập rời nhau:
+\begin{itemize}
+  \item \textbf{Tập huấn luyện} (train): học tham số mô hình và tham số tiền xử lý; kiểm định chéo để chọn siêu tham số cũng chỉ diễn ra bên trong tập này.
+  \item \textbf{Tập kiểm chứng} (validation): đánh giá trung gian, đối chiếu các mô hình.
+  \item \textbf{Tập kiểm tra} (test): chỉ dùng \textbf{một lần} ở cuối để ước lượng khách quan khả năng tổng quát hóa.
+\end{itemize}
+Với bài toán hồi quy, có thể phân tầng theo các nhóm phân vị của biến đích để ba tập có phân bố biến đích tương đồng.
+
+\section{Rò rỉ dữ liệu và Pipeline tiền xử lý}
+\label{sec:2.9}
+
+\textbf{Rò rỉ dữ liệu} (data leakage) xảy ra khi thông tin từ dữ liệu đánh giá lọt vào quá trình huấn luyện, khiến kết quả đánh giá lạc quan hơn thực tế. Hai dạng thường gặp:
+\begin{enumerate}
+  \item \textbf{Rò rỉ qua tiền xử lý}: tính trung vị để điền thiếu, phân vị để kẹp ngoại lai hay trung bình -- độ lệch chuẩn để chuẩn hóa trên \textit{toàn bộ} dữ liệu rồi mới chia tập. Khi đó tập test đã ``góp phần'' vào tham số tiền xử lý.
+  \item \textbf{Rò rỉ qua đặc trưng}: dùng một thuộc tính được suy ra từ chính biến đích. Ví dụ, nếu nhãn nguy cơ tiểu đường được gán theo quy tắc Glucose $\geq 7$, thì dùng nhãn này để dự đoán Glucose là ``học lại quy tắc''.
+\end{enumerate}
+Giải pháp cho dạng thứ nhất là gói mọi bước có học tham số vào một \textbf{Pipeline} (Hình~\ref{fig:2.9.1}): lệnh \texttt{fit} chỉ được gọi trên tập huấn luyện (hoặc trên phần huấn luyện của từng fold), còn tập kiểm chứng/kiểm tra chỉ đi qua \texttt{transform} và \texttt{predict} với tham số đã học.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,
+  st/.style={draw,rounded corners=2pt,fill=blue!6,minimum width=2.1cm,minimum height=0.95cm,align=center},
+  ar/.style={-{Stealth[length=2mm]},thick}]
+  \node[draw,fill=gray!10,minimum width=1.6cm,minimum height=0.9cm,align=center] (tr) at (0,0.9) {Train};
+  \node[draw,fill=gray!10,minimum width=1.6cm,minimum height=0.9cm,align=center] (te) at (0,-0.9) {Val / Test};
+  \node[st] (a) at (2.9,0) {Kẹp\\phân vị};
+  \node[st] (b) at (5.2,0) {log(1+x)};
+  \node[st] (c) at (7.5,0) {Điền trung vị\\+ cờ thiếu};
+  \node[st] (d) at (9.8,0) {Chuẩn hóa\\z-score};
+  \node[st,fill=orange!15] (e) at (12.2,0) {Mô hình\\hồi quy};
+  \draw[ar] (a) -- (b); \draw[ar] (b) -- (c); \draw[ar] (c) -- (d); \draw[ar] (d) -- (e);
+  \draw[ar] (tr.east) -- node[above,sloped,font=\scriptsize]{fit} (a.west);
+  \draw[ar,dashed] (te.east) -- node[below,sloped,font=\scriptsize]{transform} (a.west);
+  \node[draw,dashed,rounded corners,fit=(a)(b)(c)(d)(e),inner sep=6pt,label={[font=\scriptsize]above:Pipeline -- tham số chỉ học trên train}] {};
+\end{tikzpicture}
+\caption{Pipeline tiền xử lý và mô hình: tham số chỉ học trên tập huấn luyện}
+\label{fig:2.9.1}
+\end{figure}

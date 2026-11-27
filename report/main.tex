@@ -1,0 +1,33 @@
+% =====================================================================
+%  BÁO CÁO BÀI TẬP LỚN — KHAI PHÁ DỮ LIỆU — NHÓM 3, CNTT 20.2
+%  Đề tài: Mô hình hồi quy (Regression) trong dự báo y tế
+%  Biên dịch: latexmk -xelatex main.tex
+%  Số liệu, bảng, hình sinh bởi mã nguồn ../src (python -m src.make_tables, src.make_figures)
+% =====================================================================
+\documentclass[12pt,a4paper,oneside]{report}
+\input{preamble}
+\input{tables/numbers}
+
+\begin{document}
+
+\input{cover}
+
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+\input{abbreviations}
+\input{preface}
+
+\input{chapters/chap1}
+\input{chapters/chap2}
+\input{chapters/chap3}
+\input{chapters/chap4}
+\input{chapters/conclusion}
+
+\input{references}
+
+\end{document}

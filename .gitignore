@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# LaTeX – file trung gian khi biên dịch
+report/*.aux
+report/*.fdb_latexmk
+report/*.fls
+report/*.lof
+report/*.lot
+report/*.log
+report/*.out
+report/*.toc
+report/*.xdv
+report/*.synctex.gz
+# Bản PDF sau biên dịch (đã có bản chính ở thư mục gốc)
+report/main.pdf
+
+# Hệ điều hành / trình soạn thảo
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+
+# Cấu hình riêng của Claude Code
+.claude/

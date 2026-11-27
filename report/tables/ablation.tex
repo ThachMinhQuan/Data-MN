@@ -1,0 +1,10 @@
+\begin{tabularx}{\linewidth}{|C{0.9cm}|Y|C{1.2cm}|C{1.5cm}|C{1.3cm}|C{1.5cm}|C{1.3cm}|}
+\hline
+\thead{PA} & \thead{Phương án tiền xử lý} & \thead{Số cột vào} & \thead{RMSE LR} & \thead{R² LR} & \thead{RMSE RF} & \thead{R² RF}\\ \hline
+V0 & Giữ giá trị gai như số đo thật, điền trung vị (như code cũ) & 12 & 3,036 & 0,157 & 3,006 & 0,175\\ \hline
+V1 & Coi giá trị gai là thiếu, điền trung vị & 11 & 3,033 & 0,158 & 3,007 & 0,174\\ \hline
+V2 & V1 + cờ thiếu (missing indicator) & 11 & 2,971 & 0,192 & 3,011 & 0,172\\ \hline
+V3 & V2 + kẹp phân vị + log đặc trưng & 11 & 2,995 & 0,181 & 3,011 & 0,172\\ \hline
+V4 & V3 + log biến mục tiêu & 11 & 3,020 & 0,169 & 3,047 & 0,154\\ \hline
+V5 & V3 nhưng loại mọi cột thiếu > 90\% (mất HbA1C) & 9 & 3,106 & 0,122 & 3,114 & 0,117\\ \hline
+\end{tabularx}

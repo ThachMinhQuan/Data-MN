@@ -1,0 +1,30 @@
+% ===================== Kết luận =====================
+\unnumchapter{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
+
+\section*{1. Các kết quả đạt được}
+
+Bài tập lớn đã hoàn thành các mục tiêu đặt ra ở Mục~\ref{sec:1.6}:
+\begin{itemize}
+  \item \textbf{Về lý thuyết}: hệ thống hóa quy trình KDD và CRISP-DM; các kỹ thuật hiểu dữ liệu (kiểu thuộc tính, thống kê mô tả, boxplot, tương quan Pearson và Spearman, kiểm định chi-square) và tiền xử lý (làm sạch, tích hợp, biến đổi, chuẩn hóa, rút gọn, lấy mẫu, chống rò rỉ dữ liệu); các mô hình hồi quy Linear Regression, Ridge, KNN, cây CART, Random Forest cùng các độ đo MAE, RMSE, R², MAPE và kỹ thuật kiểm định chéo, tìm kiếm lưới.
+  \item \textbf{Về hiểu và làm sạch dữ liệu}: phát hiện bộ dữ liệu \texttt{CSDL\_TieuDuong.csv} chứa giá trị điền sẵn ở \NPlaceholderCols{} trên 11 cột xét nghiệm (hơn \NPlaceholderCells{} ô), \NDecimalFixes{} lỗi dịch dấu thập phân và các giá trị không nhất quán; đề xuất quy tắc phát hiện giá trị gai theo tần suất; chỉ ra nhãn nguy cơ gần như được gán theo ngưỡng Glucose 7,0 mmol/L (khớp \RuleAgree{}) và loại bỏ nguy cơ rò rỉ tương ứng.
+  \item \textbf{Về mô hình hóa}: xây dựng Pipeline tiền xử lý chỉ học trên tập huấn luyện, tinh chỉnh sáu mô hình bằng kiểm định chéo 5 lần, đánh giá một lần trên tập kiểm tra cho ba biến đích và một bộ dữ liệu đối chứng; thí nghiệm định lượng tác dụng của từng bước tiền xử lý.
+  \item \textbf{Về kết quả}: Random Forest được chọn cho bài toán Glucose với R² test \GluRfTestRtwo{} (RMSE \GluRfTestRmse{} mmol/L, MAE \GluRfTestMae{} mmol/L), tốt hơn Dummy nhưng còn thấp -- Glucose khó dự báo từ các xét nghiệm khác, và Glucose dự đoán bỏ sót hơn một nửa số ca khi dùng để sàng lọc. Với Creatinine và ALT, mô hình giải thích được khoảng một phần ba đến một nửa phương sai; trên bộ \texttt{load\_diabetes}, R² test khoảng \BmLrTestRtwo{}.
+  \item \textbf{Về bài học khai phá dữ liệu}: chất lượng dữ liệu và lượng thông tin của thuộc tính đầu vào quyết định chất lượng dự báo nhiều hơn lựa chọn thuật toán; giá trị thiếu có thể mang thông tin (cờ thiếu); các quy tắc tiền xử lý quen thuộc cần được kiểm chứng bằng thí nghiệm.
+\end{itemize}
+
+\section*{2. Hạn chế}
+
+\begin{itemize}
+  \item Nguồn gốc bộ dữ liệu không rõ; giá trị điền sẵn được suy luận từ phân bố, chưa được xác nhận bởi đơn vị cung cấp.
+  \item Phần lớn xét nghiệm chuyên sâu thiếu trên 75\%; thiếu các yếu tố quan trọng với đường huyết (BMI, thuốc, chế độ ăn, thời điểm lấy mẫu) và không có dữ liệu theo thời gian.
+  \item Chỉ đánh giá trên một lần chia train/val/test; chưa có khoảng tin cậy cho các độ đo, chưa đánh giá trên dữ liệu bên ngoài.
+\end{itemize}
+
+\section*{3. Hướng phát triển}
+
+\begin{itemize}
+  \item Thử các mô hình tăng cường (Gradient Boosting, XGBoost, LightGBM) và mô hình có khả năng xử lý trực tiếp giá trị thiếu; điền thiếu bằng mô hình (KNN, hồi quy lặp) thay cho trung vị.
+  \item Dự báo khoảng (quantile regression, conformal prediction) để mô hình cho biết mức độ không chắc chắn của từng dự đoán -- điều rất cần trong y tế.
+  \item Thu thập dữ liệu bệnh án theo thời gian (nhiều lần khám của cùng bệnh nhân) để dự báo diễn tiến, kết hợp các thuộc tính lâm sàng như BMI, huyết áp, thuốc đang dùng.
+  \item Tích hợp mô hình hồi quy và quy tắc phát hiện giá trị gai vào phần mềm chẩn đoán hiện có, phục vụ kiểm tra chất lượng dữ liệu đầu vào và cảnh báo kết quả xét nghiệm bất thường.
+\end{itemize}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Đề tài{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{{ icon("cap", 16) }} Bài tập lớn · {{ team.course }}</span>
+    <h1>{{ team.topic }}</h1>
+    <p>{{ team.school }}. Ứng dụng là phần triển khai (CRISP-DM pha 6) của báo cáo: nạp các mô hình đã huấn luyện và trình diễn kết quả khai phá dữ liệu.</p>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card__head"><div><h2>{{ icon("users", 20) }} {{ team.group }} — {{ team.class }}</h2><p>Giảng viên hướng dẫn: <strong>{{ team.lecturer }}</strong></p></div></div>
+    <ul class="team-list">
+      {% for name, role in team.members %}
+      <li><span class="avatar" aria-hidden="true">{{ name.split(" ")[-1][0] }}</span>
+        <span><strong>{{ name }}</strong><br><span class="small muted">{{ role }}</span></span></li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="card prose">
+    <div class="card__head"><div><h2>{{ icon("target", 20) }} Bài toán</h2></div></div>
+    <p>Dự báo <strong>giá trị liên tục</strong> của một chỉ số xét nghiệm (Glucose lúc đói; so sánh thêm Creatinine và ALT) từ tuổi, giới tính và các xét nghiệm còn lại, bằng <strong>Linear Regression</strong> và <strong>Random Forest Regression</strong>, đối chiếu với Dummy, Ridge, KNN và cây CART.</p>
+    <ul>
+      <li>Dữ liệu: CSDL_TieuDuong (bệnh nhân tiểu đường) và bộ đối chứng công khai load_diabetes.</li>
+      <li>Chia 70/15/15 phân tầng theo biến đích; tinh chỉnh bằng kiểm định chéo 5 lần; tập kiểm tra chỉ dùng một lần.</li>
+      <li>Độ đo: MAE, RMSE, R², MAPE.</li>
+    </ul>
+  </section>
+</div>
+
+<section class="section card">
+  <div class="card__head"><div><h2>{{ icon("layers", 20) }} Quy trình CRISP-DM trong đề tài</h2></div></div>
+  <ol class="steps">
+    <li><strong>Hiểu nghiệp vụ</strong>Dự báo Glucose, công cụ hỗ trợ sàng lọc.</li>
+    <li><strong>Hiểu dữ liệu</strong>Phát hiện giá trị gai ở 11 cột, lỗi nhập liệu, rò rỉ nhãn.</li>
+    <li><strong>Chuẩn bị dữ liệu</strong>Đồng bộ, sửa lỗi, gai → thiếu, Pipeline chỉ học trên train.</li>
+    <li><strong>Mô hình hóa</strong>6 mô hình, tìm kiếm lưới, 5-fold CV.</li>
+    <li><strong>Đánh giá</strong>Tập kiểm tra, phần dư, độ quan trọng, đối chứng.</li>
+    <li><strong>Triển khai</strong>Ứng dụng web này.</li>
+  </ol>
+</section>
+
+<section class="section card">
+  <div class="card__head"><div><h2>{{ icon("reset", 20) }} Thay đổi so với sản phẩm cũ</h2><p>Sản phẩm cũ là phần mềm phân loại có/không nguy cơ tiểu đường (môn Các hệ cơ sở tri thức).</p></div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">Khía cạnh</th><th scope="col">Sản phẩm cũ</th><th scope="col">Ứng dụng mới</th></tr></thead>
+      <tbody>
+        <tr><td>Bài toán</td><td>Phân loại nhị phân (có/không nguy cơ)</td><td>Hồi quy: dự báo giá trị liên tục của 3 chỉ số</td></tr>
+        <tr><td>Giá trị điền sẵn</td><td>Coi hằng số 8,025; 5,6… là số đo thật</td><td>Phát hiện tự động, coi là thiếu + cờ thiếu</td></tr>
+        <tr><td>Tiền xử lý</td><td>Điền trung vị, kẹp ngoại lai trên toàn bộ dữ liệu trước khi chia</td><td>Pipeline chỉ học trên tập huấn luyện</td></tr>
+        <tr><td>Nhập liệu</td><td>Bắt buộc đủ 13 chỉ số</td><td>Bỏ trống chỉ số chưa xét nghiệm; kiểm tra miền giá trị từng ô</td></tr>
+        <tr><td>Chỉ số hiển thị</td><td>Gõ cứng trong mã (Accuracy 0,9972…)</td><td>Đọc từ kết quả đánh giá đã lưu, kèm mức độ tin cậy</td></tr>
+        <tr><td>Khởi động</td><td>Huấn luyện lại mỗi lần chạy</td><td>Chỉ nạp mô hình đã huấn luyện</td></tr>
+        <tr><td>Kiểm chứng</td><td>Không</td><td>So dự đoán với giá trị thật của bệnh nhân trong tập kiểm tra</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section card prose">
+  <div class="card__head"><div><h2>{{ icon("alert", 20) }} Giới hạn</h2></div></div>
+  <ul>
+    <li>Công cụ phục vụ học tập, không thay thế chẩn đoán và xét nghiệm trực tiếp.</li>
+    <li>Glucose chỉ được dự báo với độ tin cậy thấp từ các xét nghiệm khác — đây là một kết luận của đề tài, không phải lỗi của ứng dụng.</li>
+    <li>Giá trị điền sẵn được suy luận từ phân bố; nguồn gốc dữ liệu chưa được xác nhận.</li>
+    <li>Thuộc tính quan trọng chỉ thể hiện mối liên quan trong dữ liệu, không phải nguyên nhân.</li>
+  </ul>
+</section>
+{% endblock %}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Logo Nhóm 3">
+  <rect width="48" height="48" rx="12" fill="#0E7490"/>
+  <path d="M8 30h7l3-9 5 15 4-11 3 5h10" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="38" cy="14" r="5" fill="#34D399"/>
+  <text x="38" y="17.2" text-anchor="middle" font-family="Arial, sans-serif" font-size="8" font-weight="700" fill="#064E3B">3</text>
+</svg>
